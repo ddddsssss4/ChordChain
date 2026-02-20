@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  walletAddress String   @unique // Primary identity, user ID in smart contracts
+  email         String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ownedSongs    Song[]         @relation("SongOwner")
+  contributions Contribution[]
+  splits        Split[]
+}
+
+model Song {
+  id            String   @id @default(cuid())
+  title         String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ownerId       String
+  owner         User     @relation("SongOwner", fields: [ownerId], references: [id])
+
+  isFinalized   Boolean  @default(false)
+  metadataHash  String?  // Set when finalized
+
+  revisions     Revision[]
+  contributions Contribution[]
+  splits        Split[]
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  songId    String
+  song      Song     @relation(fields: [songId], references: [id])
+
+  lyrics    String?
+  // Use a string for IPFS / S3 link to the audio draft
+  audioUrl  String? 
+  
+  createdAt DateTime @default(now())
+}
+
+model Contribution {
+  id            String   @id @default(cuid())
+  songId        String
+  song          Song     @relation(fields: [songId], references: [id])
+
+  contributorId String
+  contributor   User     @relation(fields: [contributorId], references: [id])
+
+  role          String   // e.g., "Producer", "Lyricist", "Vocalist"
+  content       String?  // description of what they contributed
+  createdAt     DateTime @default(now())
+}
+
+model Split {
+  id          String   @id @default(cuid())
+  songId      String
+  song        Song     @relation(fields: [songId], references: [id])
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  shares      Int      // basis points (e.g., 5000 = 50%)
+
+  // They are mutable until the song is finalized
+}
