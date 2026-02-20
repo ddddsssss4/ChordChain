@@ -19,10 +19,11 @@ app.get("/health", (req: Request, res: Response) => {
 });
 
 import userRouter from "./routes/user.routes";
+import songRouter from "./routes/song.routes";
 
 // v1 Routes 
 app.use("/api/v1/users", userRouter);
-// app.use("/api/v1/songs", songRouter);
+app.use("/api/v1/songs", songRouter);
 
 // Fallback route
 app.use((req: Request, res: Response) => {
