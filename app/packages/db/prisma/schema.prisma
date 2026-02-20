@@ -10,69 +10,106 @@ datasource db {
   provider = "postgresql"
 }
 
+// Enums for strict state and role management
+enum SongStatus {
+  DRAFT
+  FINALIZATION_PENDING // Waiting for on-chain TX
+  FINALIZED
+}
+
+enum RoleType {
+  PRODUCER
+  VOCALIST
+  LYRICIST
+  ENGINEER
+  OTHER
+}
+
 model User {
   id            String   @id @default(cuid())
-  walletAddress String   @unique // Primary identity, user ID in smart contracts
+  walletAddress String   @unique 
   email         String?  @unique
+  name          String?
+  avatarUrl     String?
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   ownedSongs    Song[]         @relation("SongOwner")
   contributions Contribution[]
   splits        Split[]
+
+  @@index([walletAddress])
 }
 
 model Song {
-  id            String   @id @default(cuid())
+  id            String     @id @default(cuid())
   title         String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
+  description   String?
+  status        SongStatus @default(DRAFT)
+  
   ownerId       String
-  owner         User     @relation("SongOwner", fields: [ownerId], references: [id])
+  owner         User       @relation("SongOwner", fields: [ownerId], references: [id])
 
-  isFinalized   Boolean  @default(false)
-  metadataHash  String?  // Set when finalized
+  // On-chain state
+  metadataHash  String?    @unique // IPFS CID or similar
+  onChainTxId   String?    @unique // Solana transaction signature
+  
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   revisions     Revision[]
   contributions Contribution[]
   splits        Split[]
+
+  @@index([ownerId])
+  @@index([status])
 }
 
 model Revision {
-  id        String   @id @default(cuid())
-  songId    String
-  song      Song     @relation(fields: [songId], references: [id])
-
-  lyrics    String?
-  // Use a string for IPFS / S3 link to the audio draft
-  audioUrl  String? 
+  id          String   @id @default(cuid())
+  songId      String
+  song        Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
   
-  createdAt DateTime @default(now())
+  versionName String
+  lyrics      String?
+  audioUrl    String? 
+  
+  createdAt   DateTime @default(now())
+
+  @@index([songId])
 }
 
 model Contribution {
   id            String   @id @default(cuid())
   songId        String
-  song          Song     @relation(fields: [songId], references: [id])
+  song          Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
 
   contributorId String
   contributor   User     @relation(fields: [contributorId], references: [id])
 
-  role          String   // e.g., "Producer", "Lyricist", "Vocalist"
-  content       String?  // description of what they contributed
+  role          RoleType
+  content       String?
+  
   createdAt     DateTime @default(now())
+
+  @@index([songId])
+  @@index([contributorId])
 }
 
 model Split {
   id          String   @id @default(cuid())
   songId      String
-  song        Song     @relation(fields: [songId], references: [id])
+  song        Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
 
   userId      String
   user        User     @relation(fields: [userId], references: [id])
 
-  shares      Int      // basis points (e.g., 5000 = 50%)
+  shares      Int      // Basis points (10000 = 100%)
 
-  // They are mutable until the song is finalized
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([songId, userId]) // A user should only have one split record per song
+  @@index([songId])
 }
