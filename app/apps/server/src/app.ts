@@ -18,9 +18,10 @@ app.get("/health", (req: Request, res: Response) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
+import userRouter from "./routes/user.routes";
+
 // v1 Routes 
-// (We will mount user/song routers here later)
-// app.use("/api/v1/users", userRouter);
+app.use("/api/v1/users", userRouter);
 // app.use("/api/v1/songs", songRouter);
 
 // Fallback route
