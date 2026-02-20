@@ -1,0 +1,34 @@
+import "express-async-errors";
+import express, { Request, Response } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import { errorHandler } from "./middlewares/errorHandler";
+
+const app = express();
+
+// Global Middlewares
+app.use(helmet());
+app.use(cors());
+app.use(express.json());
+app.use(morgan("dev"));
+
+// Healthcheck Router
+app.get("/health", (req: Request, res: Response) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// v1 Routes 
+// (We will mount user/song routers here later)
+// app.use("/api/v1/users", userRouter);
+// app.use("/api/v1/songs", songRouter);
+
+// Fallback route
+app.use((req: Request, res: Response) => {
+    res.status(404).json({ error: "Route not found" });
+});
+
+// Global Error Handler
+app.use(errorHandler);
+
+export default app;
