@@ -2,7 +2,19 @@ import { prisma } from "db/client";
 import { SongStatus, RoleType } from "db/client";
 
 export class SongService {
+    async listSongs(filters?: { ownerId?: string; status?: SongStatus }) {
+        return prisma.song.findMany({
+            where: {
+                ...(filters?.ownerId ? { ownerId: filters.ownerId } : {}),
+                ...(filters?.status ? { status: filters.status } : {}),
+            },
+            include: { owner: true, splits: true },
+            orderBy: { createdAt: "desc" },
+        });
+    }
+
     async createSong(data: { title: string; description?: string; ownerId: string }) {
+
         return prisma.song.create({
             data: {
                 title: data.title,

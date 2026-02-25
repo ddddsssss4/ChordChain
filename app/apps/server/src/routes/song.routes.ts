@@ -10,6 +10,9 @@ import {
 
 const router = Router();
 
+// GET /api/v1/songs?ownerId=...&status=...
+router.get("/", songController.listSongs);
+
 // POST /api/v1/songs
 router.post("/", validate(createSongSchema), songController.createSong);
 

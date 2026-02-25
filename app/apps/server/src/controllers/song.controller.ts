@@ -2,6 +2,12 @@ import { Request, Response } from "express";
 import { songService } from "../services/song.service";
 
 export class SongController {
+    async listSongs(req: Request, res: Response) {
+        const { ownerId, status } = req.query as { ownerId?: string; status?: any };
+        const songs = await songService.listSongs({ ownerId, status });
+        return res.json({ status: "success", data: songs });
+    }
+
     async createSong(req: Request, res: Response) {
         const { title, description, ownerId } = req.body;
         const song = await songService.createSong({ title, description, ownerId });
