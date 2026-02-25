@@ -14,7 +14,24 @@ async function request<T>(
     return json;
 }
 
-// ─── Songs ─────────────────────────────────────────────────────────────────
+// ─── Users ─────────────────────────────────────────────────────────────────────
+
+export const Users = {
+    sync: (body: {
+        walletAddress: string;
+        email?: string;
+        name?: string;
+        avatarUrl?: string;
+    }) =>
+        request<{ status: string; data: any }>("/users/sync", {
+            method: "POST",
+            body: JSON.stringify(body),
+        }),
+    getProfile: (walletAddress: string) =>
+        request<{ status: string; data: any }>(`/users/${walletAddress}`),
+};
+
+// ─── Songs ─────────────────────────────────────────────────────────────────────
 
 export const Songs = {
     list: (params?: { ownerId?: string; status?: string }) => {
@@ -28,9 +45,56 @@ export const Songs = {
             method: "POST",
             body: JSON.stringify(body),
         }),
+    addRevision: (
+        songId: string,
+        body: { versionName: string; lyrics?: string; audioUrl?: string }
+    ) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/revisions`, {
+            method: "POST",
+            body: JSON.stringify(body),
+        }),
+    addContribution: (
+        songId: string,
+        body: {
+            contributorId: string;
+            role: "PRODUCER" | "VOCALIST" | "LYRICIST" | "ENGINEER" | "OTHER";
+            content?: string;
+        }
+    ) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/contributions`, {
+            method: "POST",
+            body: JSON.stringify(body),
+        }),
+    updateSplits: (
+        songId: string,
+        splits: { userId: string; shares: number }[]
+    ) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/splits`, {
+            method: "POST",
+            body: JSON.stringify({ splits }),
+        }),
 };
 
-// ─── Tapestry Profiles ─────────────────────────────────────────────────────
+// ─── Finalization ──────────────────────────────────────────────────────────────
+
+export const Finalization = {
+    /** Build unsigned Anchor TX → returns base64 for Privy to sign */
+    prepare: (songId: string) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/finalize`, {
+            method: "POST",
+        }),
+    /** Record on-chain TX signature → marks song FINALIZED */
+    confirm: (songId: string, txSignature: string) =>
+        request<{ status: string; data: any }>(
+            `/songs/${songId}/confirm-finalization`,
+            {
+                method: "POST",
+                body: JSON.stringify({ txSignature }),
+            }
+        ),
+};
+
+// ─── Tapestry Profiles ─────────────────────────────────────────────────────────
 
 export const TapestryProfiles = {
     upsert: (body: {
@@ -45,9 +109,19 @@ export const TapestryProfiles = {
         }),
     getByWallet: (wallet: string) =>
         request<{ data: any }>(`/tapestry/profiles/${wallet}`),
+    getByUsername: (username: string) =>
+        request<{ data: any }>(`/tapestry/profiles/u/${username}`),
+    update: (
+        profileId: string,
+        body: { username?: string; bio?: string; imageUrl?: string }
+    ) =>
+        request<{ data: any }>(`/tapestry/profiles/${profileId}`, {
+            method: "PATCH",
+            body: JSON.stringify(body),
+        }),
 };
 
-// ─── Tapestry Social ───────────────────────────────────────────────────────
+// ─── Tapestry Social ───────────────────────────────────────────────────────────
 
 export const TapestryFollow = {
     follow: (followerWallet: string, followedWallet: string) =>
@@ -66,7 +140,7 @@ export const TapestryFollow = {
         request<{ data: any }>(`/tapestry/profiles/${profileId}/following`),
 };
 
-// ─── Tapestry Likes ────────────────────────────────────────────────────────
+// ─── Tapestry Likes ────────────────────────────────────────────────────────────
 
 export const TapestryLikes = {
     like: (songId: string, profileId: string) =>
@@ -83,7 +157,7 @@ export const TapestryLikes = {
         request<{ data: any }>(`/tapestry/songs/${songId}/likes`),
 };
 
-// ─── Tapestry Comments ─────────────────────────────────────────────────────
+// ─── Tapestry Comments ─────────────────────────────────────────────────────────
 
 export const TapestryComments = {
     add: (songId: string, profileId: string, text: string) =>
