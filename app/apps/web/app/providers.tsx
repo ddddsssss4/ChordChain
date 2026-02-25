@@ -1,6 +1,7 @@
 "use client";
 
 import { PrivyProvider } from "@privy-io/react-auth";
+import { UserSync } from "../components/UserSync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
@@ -19,7 +20,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 loginMethods: ["wallet", "email", "google"],
             }}
         >
+            <UserSync />
             {children}
         </PrivyProvider>
     );
 }
+
