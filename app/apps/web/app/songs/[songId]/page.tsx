@@ -38,7 +38,7 @@ function SharesBar({ splits }: { splits: { userId: string; shares: number; user?
                         <div style={{ width: 10, height: 10, borderRadius: 3, background: SPLIT_COLORS[i % SPLIT_COLORS.length], flexShrink: 0 }} />
                         <div style={{ flex: 1 }}>
                             <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
-                                {s.user?.username ?? `${s.userId.slice(0, 6)}…`}
+                                {s.user?.username ?? `${(s.user?.walletAddress || s.userId).slice(0, 6)}…`}
                             </span>
                         </div>
                         <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: SPLIT_COLORS[i % SPLIT_COLORS.length], fontSize: "1rem" }}>
@@ -104,7 +104,7 @@ export default function SongPage() {
     const [finalizing, setFinalizing] = useState(false);
     const [finalizeError, setFinalizeError] = useState("");
 
-    const isOwner = wallet && song?.ownerId === wallet;
+    const isOwner = wallet && (song?.owner?.walletAddress || song?.ownerId) === wallet;
 
     const loadSong = useCallback(async () => {
         try {
@@ -260,7 +260,7 @@ export default function SongPage() {
     // ── Split Editor ──
     function openSplitEditor() {
         const existing = song?.splits?.length > 0
-            ? song.splits.map((s: any) => ({ userId: s.userId, shares: s.shares }))
+            ? song.splits.map((s: any) => ({ userId: s.user?.walletAddress || s.userId, shares: s.shares }))
             : wallet
                 ? [{ userId: wallet, shares: 10000 }]
                 : [];

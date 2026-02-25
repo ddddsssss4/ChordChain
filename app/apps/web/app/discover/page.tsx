@@ -37,7 +37,7 @@ export default function DiscoverPage() {
             setSongs(res.data ?? []);
 
             // Fetch Tapestry profiles for all unique owners
-            const ownerIds = [...new Set((res.data ?? []).map((s: Song) => s.ownerId))];
+            const ownerIds = [...new Set((res.data ?? []).map((s: Song) => s.owner?.walletAddress || s.ownerId))];
             const profiles: Record<string, OwnerInfo> = {};
 
             await Promise.allSettled(
@@ -167,13 +167,14 @@ export default function DiscoverPage() {
                             }}
                         >
                             {filtered.map((s) => {
-                                const info = ownerMap[s.ownerId];
+                                const walletAddr = s.owner?.walletAddress || s.ownerId;
+                                const info = ownerMap[walletAddr];
                                 return (
                                     <SongCard
                                         key={s.id}
                                         id={s.id}
                                         title={s.title}
-                                        ownerWallet={s.ownerId}
+                                        ownerWallet={walletAddr}
                                         ownerName={info?.username}
                                         tapestryUsername={info?.tapestryUsername}
                                         contributorCount={s.splits?.length ?? 0}

@@ -5,10 +5,10 @@ export class SongService {
     async listSongs(filters?: { ownerId?: string; status?: SongStatus }) {
         return prisma.song.findMany({
             where: {
-                ...(filters?.ownerId ? { ownerId: filters.ownerId } : {}),
+                ...(filters?.ownerId ? { owner: { walletAddress: filters.ownerId } } : {}),
                 ...(filters?.status ? { status: filters.status } : {}),
             },
-            include: { owner: true, splits: true },
+            include: { owner: true, splits: { include: { user: true } } },
             orderBy: { createdAt: "desc" },
         });
     }
@@ -19,7 +19,12 @@ export class SongService {
             data: {
                 title: data.title,
                 description: data.description,
-                ownerId: data.ownerId,
+                owner: {
+                    connectOrCreate: {
+                        where: { walletAddress: data.ownerId },
+                        create: { walletAddress: data.ownerId },
+                    }
+                },
                 status: SongStatus.DRAFT,
             },
         });
@@ -30,8 +35,8 @@ export class SongService {
             where: { id },
             include: {
                 revisions: { orderBy: { createdAt: "desc" } },
-                contributions: true,
-                splits: true,
+                contributions: { include: { contributor: true } },
+                splits: { include: { user: true } },
                 owner: true,
             },
         });
@@ -66,8 +71,13 @@ export class SongService {
 
         return prisma.contribution.create({
             data: {
-                songId,
-                contributorId: data.contributorId,
+                song: { connect: { id: songId } },
+                contributor: {
+                    connectOrCreate: {
+                        where: { walletAddress: data.contributorId },
+                        create: { walletAddress: data.contributorId },
+                    }
+                },
                 role: data.role,
                 content: data.content,
             },
@@ -81,22 +91,26 @@ export class SongService {
             if (!song) throw new Error("Song not found");
             if (song.status !== SongStatus.DRAFT) throw new Error("Cannot modify splits of a locked song");
 
-            // Verify that all users being given a split actually exist
-            for (const split of splitsData) {
-                const userExists = await tx.user.findUnique({ where: { id: split.userId } });
-                if (!userExists) throw new Error(`User ${split.userId} not found`);
-            }
-
             // Erase previous splits
             await tx.split.deleteMany({ where: { songId } });
 
+            // Ensure all users exist and get their internal IDs
+            const splitsWithInternalIds = await Promise.all(splitsData.map(async (split) => {
+                const user = await tx.user.upsert({
+                    where: { walletAddress: split.userId },
+                    update: {},
+                    create: { walletAddress: split.userId }
+                });
+                return {
+                    songId,
+                    userId: user.id,
+                    shares: split.shares,
+                };
+            }));
+
             // Create new splits atomically
             return tx.split.createMany({
-                data: splitsData.map((s) => ({
-                    songId,
-                    userId: s.userId,
-                    shares: s.shares,
-                })),
+                data: splitsWithInternalIds,
             });
         });
     }

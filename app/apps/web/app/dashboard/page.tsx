@@ -365,7 +365,7 @@ export default function DashboardPage() {
                                     key={s.id}
                                     id={s.id}
                                     title={s.title}
-                                    ownerWallet={wallet ?? s.ownerId}
+                                    ownerWallet={wallet ?? s.owner?.walletAddress ?? s.ownerId}
                                     ownerName={tapestryUsername}
                                     tapestryUsername={tapestryUsername}
                                     contributorCount={s.splits?.length ?? 0}
