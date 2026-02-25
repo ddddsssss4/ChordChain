@@ -1,6 +1,7 @@
 "use client";
 
 import { PrivyProvider } from "@privy-io/react-auth";
+import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
 import { UserSync } from "../components/UserSync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -14,7 +15,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 },
                 embeddedWallets: {
                     solana: {
-                        createOnLogin: "all-users",
+                        createOnLogin: "users-without-wallets",
+                    },
+                },
+                externalWallets: {
+                    solana: {
+                        connectors: toSolanaWalletConnectors(),
                     },
                 },
                 loginMethods: ["wallet", "email", "google"],
