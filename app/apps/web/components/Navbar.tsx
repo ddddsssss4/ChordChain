@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { usePrivy } from "@privy-io/react-auth";
+import { usePrivy, useFundWallet, useExportWallet, useWallets } from "@privy-io/react-auth";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
+import { Wallet, Key } from "lucide-react";
 
 export function Navbar() {
     const { ready, authenticated, login, logout, user } = usePrivy();
+    const { fundWallet } = useFundWallet();
+    const { exportWallet } = useExportWallet();
+    const { wallets } = useWallets();
     const [scrolled, setScrolled] = useState(false);
 
     useEffect(() => {
@@ -16,7 +20,11 @@ export function Navbar() {
     }, []);
 
     const wallet =
-        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
+        (user?.linkedAccounts?.find(
+            (a: any) => a.type === "wallet" && a.chainType === "solana"
+        ) as any)?.address ||
+        (user?.linkedAccounts?.find((a) => a.type === "wallet") as any)?.address ||
+        null;
 
     return (
         <nav
@@ -79,15 +87,36 @@ export function Navbar() {
                 ) : authenticated ? (
                     <>
                         {wallet && (
-                            <span
-                                style={{
-                                    fontSize: "0.78rem",
-                                    color: "var(--muted)",
-                                    fontFamily: "monospace",
-                                }}
-                            >
-                                {wallet.slice(0, 4)}…{wallet.slice(-4)}
-                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', padding: '4px 12px', borderRadius: 100, border: '1px solid var(--border)' }}>
+                                <span
+                                    style={{
+                                        fontSize: "0.78rem",
+                                        color: "var(--text)",
+                                        fontFamily: "monospace",
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    {wallet.slice(0, 4)}…{wallet.slice(-4)}
+                                </span>
+                                <button
+                                    className="btn btn-ghost"
+                                    title="Fund Wallet"
+                                    onClick={() => fundWallet({ address: wallet })}
+                                    style={{ padding: '4px 6px', opacity: 0.8 }}
+                                >
+                                    <Wallet size={14} />
+                                </button>
+                                {user?.linkedAccounts.find(a => a.type === 'wallet' && a.address === wallet && a.walletClientType === 'privy') && (
+                                    <button
+                                        className="btn btn-ghost"
+                                        title="Export Private Key"
+                                        onClick={() => exportWallet({ address: wallet })}
+                                        style={{ padding: '4px 6px', opacity: 0.8 }}
+                                    >
+                                        <Key size={14} />
+                                    </button>
+                                )}
+                            </div>
                         )}
                         <button
                             className="btn btn-ghost"
