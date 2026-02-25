@@ -11,10 +11,15 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@privy-io/react-auth": "^3.14.1",
     "@repo/ui": "*",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.34.3",
     "next": "16.1.5",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "recharts": "^3.7.0",
+    "socialfi": "^0.1.14"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
