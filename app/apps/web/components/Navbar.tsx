@@ -31,14 +31,12 @@ export function Navbar() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                transition: "background 0.3s, box-shadow 0.3s, border-color 0.3s",
-                backdropFilter: scrolled ? "blur(24px) saturate(180%)" : "none",
-                WebkitBackdropFilter: scrolled ? "blur(24px) saturate(180%)" : "none",
-                background: scrolled
-                    ? "var(--surface)"
-                    : "transparent",
+                transition: "border-color 0.3s",
+                backdropFilter: "none",
+                WebkitBackdropFilter: "none",
+                background: "transparent",
                 borderBottom: scrolled
-                    ? "1px solid var(--border)"
+                    ? "1px solid rgba(255,255,255,0.08)"
                     : "1px solid transparent",
             }}
         >
