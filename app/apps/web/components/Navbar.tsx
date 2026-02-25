@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePrivy, useFundWallet, useExportWallet, useWallets } from "@privy-io/react-auth";
+import { usePrivy, useWallets } from "@privy-io/react-auth";
+import { useFundWallet, useExportWallet } from "@privy-io/react-auth/solana";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 import { Wallet, Key } from "lucide-react";
