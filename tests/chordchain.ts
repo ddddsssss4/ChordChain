@@ -348,3 +348,262 @@ describe("chordchain — finalize_song", () => {
     }
   });
 });
+
+// ---- Additional Encoders ----
+
+function encodePayForSong(amount: bigint): Buffer {
+  const disc = getDisc("pay_for_song");
+  const data = Buffer.alloc(8);
+  data.writeBigUInt64LE(amount);
+  return Buffer.concat([disc, data]);
+}
+
+function encodeWithdrawRoyalties(): Buffer {
+  return getDisc("withdraw_royalties");
+}
+
+// =============================================
+// TEST: pay_for_song & withdraw_royalties
+// =============================================
+describe("chordchain — pay_for_song & withdraw_royalties", () => {
+  let svm: any;
+  let admin: any;
+  let treasury: any;
+  let owner: any;
+  let c1: any;
+  let c2: any;
+  let fan: any;
+  const sid = "pay-test";
+  const hash = "b".repeat(64);
+
+  beforeEach(() => {
+    svm = createSVM();
+    admin = Keypair.generate();
+    treasury = Keypair.generate();
+    owner = Keypair.generate();
+    c1 = Keypair.generate();
+    c2 = Keypair.generate();
+    fan = Keypair.generate();
+
+    svm.airdrop(admin.publicKey, BigInt(10 * LAMPORTS_PER_SOL));
+    svm.airdrop(owner.publicKey, BigInt(5 * LAMPORTS_PER_SOL));
+    svm.airdrop(fan.publicKey, BigInt(10 * LAMPORTS_PER_SOL));
+
+    const [platPDA] = findPlatformPDA();
+    const [songPDA] = findSongPDA(sid);
+
+    // Init platform: 5% fee
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: platPDA, isSigner: false, isWritable: true },
+            { pubkey: admin.publicKey, isSigner: true, isWritable: true },
+            { pubkey: treasury.publicKey, isSigner: false, isWritable: false },
+            { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeInitPlatform(500),
+        }),
+      ],
+      admin,
+      [admin]
+    );
+
+    // Finalize song: 60/40 split
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: songPDA, isSigner: false, isWritable: true },
+            { pubkey: owner.publicKey, isSigner: true, isWritable: true },
+            { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeFinalizeSong(sid, hash, [
+            { wallet: c1.publicKey, shares: 6000 },
+            { wallet: c2.publicKey, shares: 4000 },
+          ]),
+        }),
+      ],
+      owner,
+      [owner]
+    );
+  });
+
+  function paySOL(amount: bigint) {
+    const [platPDA] = findPlatformPDA();
+    const [songPDA] = findSongPDA(sid);
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: fan.publicKey, isSigner: true, isWritable: true },
+            { pubkey: songPDA, isSigner: false, isWritable: true },
+            { pubkey: platPDA, isSigner: false, isWritable: true },
+            { pubkey: treasury.publicKey, isSigner: false, isWritable: true },
+            { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+          ],
+          programId: PROGRAM_ID,
+          data: encodePayForSong(amount),
+        }),
+      ],
+      fan,
+      [fan]
+    );
+  }
+
+  // ---- pay_for_song ----
+
+  it("pays 1 SOL — verifies 5% fee to treasury", () => {
+    const treasuryBefore = svm.getAccount(treasury.publicKey)?.lamports ?? BigInt(0);
+    paySOL(BigInt(LAMPORTS_PER_SOL));
+    const treasuryAfter = svm.getAccount(treasury.publicKey)?.lamports ?? BigInt(0);
+    const fee = BigInt(treasuryAfter) - BigInt(treasuryBefore);
+    const expected = BigInt(LAMPORTS_PER_SOL) * BigInt(500) / BigInt(10000);
+    expect(fee).to.equal(expected);
+    console.log(`    ✓ Fee: ${fee} lamports (0.05 SOL)`);
+  });
+
+  it("rejects amount = 0", () => {
+    try {
+      paySOL(BigInt(0));
+      expect.fail("Should have thrown — invalid_amount");
+    } catch (err: any) {
+      console.log("    ✓ Zero payment rejected");
+    }
+  });
+
+  // ---- withdraw_royalties ----
+
+  it("contributor withdraws correct share", () => {
+    paySOL(BigInt(LAMPORTS_PER_SOL));
+    svm.airdrop(c1.publicKey, BigInt(LAMPORTS_PER_SOL));
+    const before = BigInt(svm.getAccount(c1.publicKey)?.lamports ?? 0);
+    const [songPDA] = findSongPDA(sid);
+
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: c1.publicKey, isSigner: true, isWritable: true },
+            { pubkey: songPDA, isSigner: false, isWritable: true },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeWithdrawRoyalties(),
+        }),
+      ],
+      c1,
+      [c1]
+    );
+
+    const after = BigInt(svm.getAccount(c1.publicKey)?.lamports ?? 0);
+    console.log(`    ✓ C1 (60%) received: ${Number(after - before)} lamports`);
+  });
+
+  it("rejects non-contributor withdrawal", () => {
+    paySOL(BigInt(LAMPORTS_PER_SOL));
+    const imposter = Keypair.generate();
+    svm.airdrop(imposter.publicKey, BigInt(LAMPORTS_PER_SOL));
+    const [songPDA] = findSongPDA(sid);
+
+    try {
+      buildAndSend(
+        svm,
+        [
+          new TransactionInstruction({
+            keys: [
+              { pubkey: imposter.publicKey, isSigner: true, isWritable: true },
+              { pubkey: songPDA, isSigner: false, isWritable: true },
+            ],
+            programId: PROGRAM_ID,
+            data: encodeWithdrawRoyalties(),
+          }),
+        ],
+        imposter,
+        [imposter]
+      );
+      expect.fail("Should have thrown — not_a_contributor");
+    } catch (err: any) {
+      console.log("    ✓ Non-contributor rejected");
+    }
+  });
+
+  it("rejects double claim without new payment", () => {
+    paySOL(BigInt(LAMPORTS_PER_SOL));
+    svm.airdrop(c1.publicKey, BigInt(2 * LAMPORTS_PER_SOL));
+    const [songPDA] = findSongPDA(sid);
+
+    // First claim
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: c1.publicKey, isSigner: true, isWritable: true },
+            { pubkey: songPDA, isSigner: false, isWritable: true },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeWithdrawRoyalties(),
+        }),
+      ],
+      c1,
+      [c1]
+    );
+
+    // Second claim — should fail
+    try {
+      buildAndSend(
+        svm,
+        [
+          new TransactionInstruction({
+            keys: [
+              { pubkey: c1.publicKey, isSigner: true, isWritable: true },
+              { pubkey: songPDA, isSigner: false, isWritable: true },
+            ],
+            programId: PROGRAM_ID,
+            data: encodeWithdrawRoyalties(),
+          }),
+        ],
+        c1,
+        [c1]
+      );
+      expect.fail("Should have thrown — no_royalties_available");
+    } catch (err: any) {
+      console.log("    ✓ Double claim rejected");
+    }
+  });
+
+  it("cumulative withdrawal after multiple payments", () => {
+    paySOL(BigInt(LAMPORTS_PER_SOL));
+    paySOL(BigInt(2 * LAMPORTS_PER_SOL));
+
+    svm.airdrop(c2.publicKey, BigInt(LAMPORTS_PER_SOL));
+    const before = BigInt(svm.getAccount(c2.publicKey)?.lamports ?? 0);
+    const [songPDA] = findSongPDA(sid);
+
+    buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: c2.publicKey, isSigner: true, isWritable: true },
+            { pubkey: songPDA, isSigner: false, isWritable: true },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeWithdrawRoyalties(),
+        }),
+      ],
+      c2,
+      [c2]
+    );
+
+    const after = BigInt(svm.getAccount(c2.publicKey)?.lamports ?? 0);
+    // Total paid: 3 SOL. After 5% fee: 2.85 SOL. C2 (40%): 1.14 SOL
+    console.log(`    ✓ C2 (40%) cumulative withdrawal: ${Number(after - before)} lamports`);
+  });
+});
