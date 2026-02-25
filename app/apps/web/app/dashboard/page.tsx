@@ -1,27 +1,21 @@
 "use client";
 
 import { Navbar } from "../../components/Navbar";
-import { TapestryBadge } from "../../components/TapestryBadge";
 import { SongCard } from "../../components/SongCard";
 import { Songs, TapestryProfiles } from "../../lib/api";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 
-interface TapestryProfile {
-    profile?: {
-        id: string;
-        username: string;
-        bio?: string;
-        customProperties?: Record<string, string>;
-    };
-    socialCounts?: {
-        followers: number;
-        following: number;
-        posts: number;
-        likes: number;
-    };
-}
+const TABS = ["All", "Draft", "Pending", "Finalized"] as const;
+type Tab = (typeof TABS)[number];
+
+const TAB_STATUS_MAP: Record<Tab, string | undefined> = {
+    All: undefined,
+    Draft: "DRAFT",
+    Pending: "FINALIZATION_PENDING",
+    Finalized: "FINALIZED",
+};
 
 interface Song {
     id: string;
@@ -40,10 +34,10 @@ export default function DashboardPage() {
     const wallet =
         user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
 
-    const [profile, setProfile] = useState<TapestryProfile | null>(null);
     const [songs, setSongs] = useState<Song[]>([]);
-    const [loadingProfile, setLoadingProfile] = useState(false);
     const [loadingSongs, setLoadingSongs] = useState(false);
+
+    const [tapestryUsername, setTapestryUsername] = useState<string | undefined>();
 
     // Create song form state
     const [showForm, setShowForm] = useState(false);
@@ -52,29 +46,28 @@ export default function DashboardPage() {
     const [creating, setCreating] = useState(false);
     const [formError, setFormError] = useState("");
 
+    // Active tab
+    const [activeTab, setActiveTab] = useState<Tab>("All");
+
     const loadData = useCallback(async () => {
         if (!wallet) return;
 
-        // Load Tapestry profile (real followers/following)
-        setLoadingProfile(true);
-        try {
-            const res = await TapestryProfiles.getByWallet(wallet);
-            setProfile(res.data);
-        } catch {
-            setProfile(null);
-        } finally {
-            setLoadingProfile(false);
-        }
-
-        // Load songs owned by this wallet (via our Express + Prisma)
         setLoadingSongs(true);
         try {
             const res = await Songs.list({ ownerId: wallet });
-            setSongs(res.data);
+            setSongs(res.data ?? []);
         } catch {
             setSongs([]);
         } finally {
             setLoadingSongs(false);
+        }
+
+        // Get Tapestry username (for SongCard)
+        try {
+            const pRes = await TapestryProfiles.getByWallet(wallet);
+            setTapestryUsername(pRes.data?.profile?.username);
+        } catch {
+            setTapestryUsername(undefined);
         }
     }, [wallet]);
 
@@ -104,36 +97,19 @@ export default function DashboardPage() {
         }
     }
 
-    function AvatarCircle({ size = 72 }: { size?: number }) {
-        const hue = wallet ? wallet.charCodeAt(0) % 360 : 200;
-        return (
-            <div
-                style={{
-                    width: size,
-                    height: size,
-                    borderRadius: "50%",
-                    background: `linear-gradient(135deg, hsl(${hue},70%,40%), hsl(${(hue + 80) % 360},80%,60%))`,
-                    border: "2px solid rgba(255,255,255,0.12)",
-                    flexShrink: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: size / 3,
-                }}
-            >
-                🎵
-            </div>
-        );
-    }
-
     if (!ready) {
         return (
             <>
                 <Navbar />
                 <main style={{ paddingTop: 120, minHeight: "100vh" }}>
-                    <div className="container" style={{ maxWidth: 860 }}>
-                        <div className="skeleton" style={{ height: 180, borderRadius: 20, marginBottom: 24 }} />
-                        <div className="skeleton" style={{ height: 120, borderRadius: 20 }} />
+                    <div className="container" style={{ maxWidth: 960 }}>
+                        <div className="skeleton" style={{ height: 100, borderRadius: 20, marginBottom: 24 }} />
+                        <div className="skeleton" style={{ height: 48, borderRadius: 12, marginBottom: 24 }} />
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
+                            {[1, 2, 3].map((i) => (
+                                <div key={i} className="skeleton" style={{ height: 260, borderRadius: 20 }} />
+                            ))}
+                        </div>
                     </div>
                 </main>
             </>
@@ -159,7 +135,7 @@ export default function DashboardPage() {
                             Connect your wallet
                         </h1>
                         <p style={{ color: "var(--muted)", marginBottom: 28 }}>
-                            Sign in to manage your songs and Tapestry identity.
+                            Sign in to manage your songs and collaborations.
                         </p>
                         <button className="btn btn-primary" onClick={login}>
                             Connect Wallet
@@ -170,130 +146,92 @@ export default function DashboardPage() {
         );
     }
 
-    const username = profile?.profile?.username;
-    const bio = profile?.profile?.bio ?? profile?.profile?.customProperties?.["bio"];
-    const followers = profile?.socialCounts?.followers ?? 0;
-    const following = profile?.socialCounts?.following ?? 0;
-    const totalLikes = profile?.socialCounts?.likes ?? 0;
+    // Compute stats
+    const totalSongs = songs.length;
+    const draftCount = songs.filter((s) => s.status === "DRAFT").length;
+    const pendingCount = songs.filter((s) => s.status === "FINALIZATION_PENDING").length;
+    const finalizedCount = songs.filter((s) => s.status === "FINALIZED").length;
+
+    // Filter songs by active tab
+    const filtered = songs.filter((s) => {
+        const targetStatus = TAB_STATUS_MAP[activeTab];
+        return targetStatus ? s.status === targetStatus : true;
+    });
+
+    const stats = [
+        { label: "Total Songs", value: totalSongs, color: "var(--text)" },
+        { label: "Drafts", value: draftCount, color: "#6b7280" },
+        { label: "Pending", value: pendingCount, color: "#ca8a04" },
+        { label: "Finalized", value: finalizedCount, color: "#16a34a" },
+    ];
 
     return (
         <>
             <Navbar />
             <main style={{ paddingTop: 100, minHeight: "100vh", paddingBottom: 80 }}>
-                <div className="container" style={{ maxWidth: 900 }}>
+                <div className="container" style={{ maxWidth: 960 }}>
 
-                    {/* Profile card — Image 2 reference layout */}
-                    <div className="glass" style={{ padding: "40px", marginBottom: 32 }}>
-                        <div style={{ display: "flex", gap: 32, alignItems: "center", flexWrap: "wrap" }}>
-                            {/* Avatar */}
-                            <div
-                                style={{
-                                    width: 110,
-                                    height: 110,
-                                    borderRadius: "50%",
-                                    background: "#f4f4f5",
-                                    border: "1px solid var(--border)",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    flexShrink: 0,
-                                }}
-                            >
-                                <svg width="56" height="56" viewBox="0 0 24 24" fill="#374151">
-                                    <path d="M12 2C9.243 2 7 4.243 7 7C7 9.757 9.243 12 12 12C14.757 12 17 9.757 17 7C17 4.243 14.757 2 12 2ZM12 14C8.686 14 2 15.657 2 19V22H22V19C22 15.657 15.314 14 12 14Z" />
-                                </svg>
-                            </div>
-
-                            <div style={{ flex: 1, minWidth: 260 }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
-                                    {loadingProfile ? (
-                                        <div className="skeleton" style={{ width: 160, height: 32 }} />
-                                    ) : (
-                                        <>
-                                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", fontWeight: 800, color: "var(--text)" }}>
-                                                {username ? `@${username}` : "Your Profile"}
-                                            </h1>
-                                            {username && <TapestryBadge username={username} />}
-                                        </>
-                                    )}
-                                </div>
-
-                                {bio ? (
-                                    <p style={{ color: "var(--muted)", fontSize: "0.95rem", lineHeight: 1.5, marginBottom: 20 }}>
-                                        {bio}
-                                    </p>
-                                ) : (
-                                    <p style={{ color: "var(--border-hover)", fontSize: "0.95rem", marginBottom: 20 }}>
-                                        Welcome to ChordChain 🎵
-                                    </p>
-                                )}
-
-                                {/* Real Tapestry social counts */}
-                                <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", marginBottom: 28 }}>
-                                    {[
-                                        { label: "Followers", value: followers },
-                                        { label: "Following", value: following },
-                                        { label: "Songs", value: songs.length },
-                                    ].map((s, i) => (
-                                        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 24 }}>
-                                            <div>
-                                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.2rem", color: "var(--text)" }}>
-                                                    {loadingProfile && s.label !== "Songs" ? (
-                                                        <div className="skeleton" style={{ width: 36, height: 22, display: "inline-block" }} />
-                                                    ) : (
-                                                        s.value
-                                                    )}
-                                                </div>
-                                                <div style={{ color: "var(--muted)", fontSize: "0.8rem", marginTop: 2 }}>{s.label}</div>
-                                            </div>
-                                            {i < 2 && (
-                                                <div style={{ width: 1, height: 28, background: "var(--border)" }} />
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {/* Divider & Actions */}
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: 16,
-                                        paddingTop: 24,
-                                        borderTop: "1px solid var(--border)",
-                                        background: "linear-gradient(to bottom, transparent, rgba(249,250,251,0.5))",
-                                        margin: "0 -40px -40px",
-                                        paddingLeft: 40,
-                                        paddingRight: 40,
-                                        paddingBottom: 24,
-                                        borderBottomLeftRadius: "var(--radius-lg)",
-                                        borderBottomRightRadius: "var(--radius-lg)"
-                                    }}
+                    {/* Page header */}
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32, flexWrap: "wrap", gap: 12 }}>
+                        <div>
+                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.8rem", fontWeight: 800 }}>
+                                Dashboard
+                            </h1>
+                            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: 4 }}>
+                                Your songs at a glance. Create, manage, and finalize.
+                            </p>
+                        </div>
+                        <div style={{ display: "flex", gap: 12 }}>
+                            {wallet && (
+                                <button
+                                    className="btn btn-ghost"
+                                    onClick={() => router.push(`/profile/${wallet}`)}
+                                    style={{ padding: "8px 20px" }}
                                 >
-                                    <button className="btn btn-primary" style={{ padding: "8px 24px" }}>
-                                        Edit Profile
-                                    </button>
-                                    {wallet && (
-                                        <span style={{ fontSize: "0.85rem", color: "var(--muted)", fontFamily: "monospace" }}>
-                                            {wallet.slice(0, 6)}…{wallet.slice(-6)}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+                                    👤 My Profile
+                                </button>
+                            )}
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => setShowForm((v) => !v)}
+                            >
+                                {showForm ? "× Cancel" : "+ New Song"}
+                            </button>
                         </div>
                     </div>
 
-                    {/* Songs section */}
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
-                        <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem" }}>
-                            My Songs
-                        </h2>
-                        <button
-                            className="btn btn-primary"
-                            onClick={() => setShowForm((v) => !v)}
-                        >
-                            {showForm ? "× Cancel" : "+ New Song"}
-                        </button>
+                    {/* Stats row */}
+                    <div
+                        className="glass"
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(4, 1fr)",
+                            gap: 0,
+                            marginBottom: 28,
+                            overflow: "hidden",
+                        }}
+                    >
+                        {stats.map((s, i) => (
+                            <div
+                                key={s.label}
+                                style={{
+                                    padding: "24px 20px",
+                                    textAlign: "center",
+                                    borderRight: i < 3 ? "1px solid var(--border)" : "none",
+                                }}
+                            >
+                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.6rem", color: s.color }}>
+                                    {loadingSongs ? (
+                                        <div className="skeleton" style={{ width: 36, height: 28, margin: "0 auto", display: "inline-block" }} />
+                                    ) : (
+                                        s.value
+                                    )}
+                                </div>
+                                <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 4, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                    {s.label}
+                                </div>
+                            </div>
+                        ))}
                     </div>
 
                     {/* Create song form */}
@@ -318,11 +256,11 @@ export default function DashboardPage() {
                                     required
                                     style={{
                                         width: "100%",
-                                        background: "rgba(255,255,255,0.05)",
+                                        background: "var(--surface)",
                                         border: "1px solid var(--border)",
                                         borderRadius: 10,
                                         padding: "10px 14px",
-                                        color: "#fff",
+                                        color: "var(--text)",
                                         fontSize: "0.95rem",
                                         outline: "none",
                                     }}
@@ -339,11 +277,11 @@ export default function DashboardPage() {
                                     rows={3}
                                     style={{
                                         width: "100%",
-                                        background: "rgba(255,255,255,0.05)",
+                                        background: "var(--surface)",
                                         border: "1px solid var(--border)",
                                         borderRadius: 10,
                                         padding: "10px 14px",
-                                        color: "#fff",
+                                        color: "var(--text)",
                                         fontSize: "0.9rem",
                                         outline: "none",
                                         resize: "vertical",
@@ -364,6 +302,35 @@ export default function DashboardPage() {
                         </form>
                     )}
 
+                    {/* Tab filters */}
+                    <div style={{ display: "flex", gap: 6, marginBottom: 24, flexWrap: "wrap" }}>
+                        {TABS.map((t) => (
+                            <button
+                                key={t}
+                                onClick={() => setActiveTab(t)}
+                                style={{
+                                    padding: "7px 18px",
+                                    borderRadius: 100,
+                                    border: "1px solid",
+                                    fontSize: "0.82rem",
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                    transition: "all 0.2s",
+                                    background: activeTab === t ? "#374151" : "var(--surface)",
+                                    borderColor: activeTab === t ? "transparent" : "var(--border)",
+                                    color: activeTab === t ? "#fff" : "var(--text)",
+                                }}
+                            >
+                                {t}
+                                {t !== "All" && (
+                                    <span style={{ marginLeft: 6, opacity: 0.7, fontSize: "0.75rem" }}>
+                                        {t === "Draft" ? draftCount : t === "Pending" ? pendingCount : finalizedCount}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
+
                     {/* Songs grid */}
                     {loadingSongs ? (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
@@ -371,27 +338,31 @@ export default function DashboardPage() {
                                 <div key={i} className="skeleton" style={{ height: 260, borderRadius: 20 }} />
                             ))}
                         </div>
-                    ) : songs.length === 0 ? (
+                    ) : filtered.length === 0 ? (
                         <div
                             className="glass"
                             style={{ padding: "56px 40px", textAlign: "center" }}
                         >
                             <div style={{ fontSize: "3rem", marginBottom: 16 }}>🎵</div>
-                            <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs yet</h3>
+                            <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>
+                                {activeTab === "All" ? "No songs yet" : `No ${activeTab.toLowerCase()} songs`}
+                            </h3>
                             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                                Create your first song above to get started.
+                                {activeTab === "All"
+                                    ? "Create your first song above to get started."
+                                    : "Try a different filter or create a new song."}
                             </p>
                         </div>
                     ) : (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
-                            {songs.map((s) => (
+                            {filtered.map((s) => (
                                 <SongCard
                                     key={s.id}
                                     id={s.id}
                                     title={s.title}
                                     ownerWallet={wallet ?? s.ownerId}
-                                    ownerName={username}
-                                    tapestryUsername={username}
+                                    ownerName={tapestryUsername}
+                                    tapestryUsername={tapestryUsername}
                                     contributorCount={s.splits?.length ?? 0}
                                     status={s.status}
                                 />
