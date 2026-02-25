@@ -2,25 +2,73 @@
 
 import { Navbar } from "../../components/Navbar";
 import { SongCard } from "../../components/SongCard";
-import { useState } from "react";
+import { Songs, TapestryProfiles } from "../../lib/api";
+import { useEffect, useState, useCallback } from "react";
 
 const FILTERS = ["All", "Finalized", "Draft"] as const;
 type Filter = (typeof FILTERS)[number];
 
-// Mock data — replace with real API fetch
-const SONGS = [
-    { id: "s1", title: "Neon Pulse", ownerWallet: "3xMpQk9bZ1AA", ownerName: "Aria Nova", tapestryUsername: "arianLunar", contributorCount: 3, status: "FINALIZED" as const },
-    { id: "s2", title: "Midnight Protocol", ownerWallet: "7zQpXKr2YBBC", ownerName: "Dex Harmon", tapestryUsername: "dexbeats", contributorCount: 2, status: "FINALIZATION_PENDING" as const },
-    { id: "s3", title: "Solar Drift", ownerWallet: "9wLmRt4zNXXD", ownerName: "Vega", tapestryUsername: undefined, contributorCount: 4, status: "DRAFT" as const },
-    { id: "s4", title: "Glass Echo", ownerWallet: "2kLpMn8vZCCE", ownerName: "Lyra", tapestryUsername: "lyraxyz", contributorCount: 1, status: "FINALIZED" as const },
-    { id: "s5", title: "Obsidian Wave", ownerWallet: "5hQzXt3mYDDF", ownerName: "Phantom Keys", tapestryUsername: "phantomkeys", contributorCount: 5, status: "DRAFT" as const },
-    { id: "s6", title: "Crimson Fade", ownerWallet: "8jNpRs9wZEEG", ownerName: "Coda", tapestryUsername: "codamusic", contributorCount: 2, status: "FINALIZED" as const },
-];
+interface Song {
+    id: string;
+    title: string;
+    description?: string;
+    status: "DRAFT" | "FINALIZATION_PENDING" | "FINALIZED";
+    ownerId: string;
+    owner?: { walletAddress: string; username?: string };
+    splits: { shares: number }[];
+}
+
+interface OwnerInfo {
+    username?: string;
+    tapestryUsername?: string;
+}
 
 export default function DiscoverPage() {
     const [activeFilter, setActiveFilter] = useState<Filter>("All");
+    const [songs, setSongs] = useState<Song[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [ownerMap, setOwnerMap] = useState<Record<string, OwnerInfo>>({});
 
-    const filtered = SONGS.filter((s) => {
+    const loadSongs = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await Songs.list();
+            setSongs(res.data ?? []);
+
+            // Fetch Tapestry profiles for all unique owners
+            const ownerIds = [...new Set((res.data ?? []).map((s: Song) => s.ownerId))];
+            const profiles: Record<string, OwnerInfo> = {};
+
+            await Promise.allSettled(
+                ownerIds.map(async (wallet) => {
+                    try {
+                        const pRes = await TapestryProfiles.getByWallet(wallet);
+                        const p = pRes.data?.profile;
+                        if (p) {
+                            profiles[wallet] = {
+                                username: p.username,
+                                tapestryUsername: p.username,
+                            };
+                        }
+                    } catch {
+                        // No Tapestry profile — fine
+                    }
+                })
+            );
+
+            setOwnerMap(profiles);
+        } catch {
+            setSongs([]);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadSongs();
+    }, [loadSongs]);
+
+    const filtered = songs.filter((s) => {
         if (activeFilter === "All") return true;
         if (activeFilter === "Finalized") return s.status === "FINALIZED";
         if (activeFilter === "Draft") return s.status === "DRAFT" || s.status === "FINALIZATION_PENDING";
@@ -70,7 +118,7 @@ export default function DiscoverPage() {
                                             : "var(--surface)",
                                     borderColor:
                                         activeFilter === f ? "transparent" : "var(--border)",
-                                    color: "#fff",
+                                    color: activeFilter === f ? "#fff" : "var(--text)",
                                 }}
                             >
                                 {f}
@@ -82,18 +130,58 @@ export default function DiscoverPage() {
                     </div>
 
                     {/* Song grid */}
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))",
-                            gap: 22,
-                            paddingBottom: 80,
-                        }}
-                    >
-                        {filtered.map((s) => (
-                            <SongCard key={s.id} {...s} />
-                        ))}
-                    </div>
+                    {loading ? (
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))",
+                                gap: 22,
+                                paddingBottom: 80,
+                            }}
+                        >
+                            {[1, 2, 3, 4, 5, 6].map((i) => (
+                                <div key={i} className="skeleton" style={{ height: 280, borderRadius: 20 }} />
+                            ))}
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div
+                            className="glass"
+                            style={{ padding: "56px 40px", textAlign: "center" }}
+                        >
+                            <div style={{ fontSize: "3rem", marginBottom: 16 }}>🎵</div>
+                            <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs found</h3>
+                            <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                                {activeFilter !== "All"
+                                    ? `No ${activeFilter.toLowerCase()} songs yet. Try a different filter.`
+                                    : "Be the first to create a song!"}
+                            </p>
+                        </div>
+                    ) : (
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))",
+                                gap: 22,
+                                paddingBottom: 80,
+                            }}
+                        >
+                            {filtered.map((s) => {
+                                const info = ownerMap[s.ownerId];
+                                return (
+                                    <SongCard
+                                        key={s.id}
+                                        id={s.id}
+                                        title={s.title}
+                                        ownerWallet={s.ownerId}
+                                        ownerName={info?.username}
+                                        tapestryUsername={info?.tapestryUsername}
+                                        contributorCount={s.splits?.length ?? 0}
+                                        status={s.status}
+                                    />
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             </main>
         </>
