@@ -6,10 +6,10 @@ import {
     confirmFinalizationSchema,
 } from "../schemas/finalization.schema";
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 // POST /api/v1/songs/:songId/finalize
-// Prepares metadata hash + on-chain payload, marks FINALIZATION_PENDING
+// Builds unsigned Anchor TX → returns base64 for Privy to sign
 router.post(
     "/:songId/finalize",
     validate(prepareFinalizeSchema),
@@ -17,7 +17,7 @@ router.post(
 );
 
 // POST /api/v1/songs/:songId/confirm-finalization
-// Records on-chain TX sig after client submission, marks FINALIZED
+// Records on-chain TX signature → marks song FINALIZED
 router.post(
     "/:songId/confirm-finalization",
     validate(confirmFinalizationSchema),
