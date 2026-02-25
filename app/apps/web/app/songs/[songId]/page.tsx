@@ -6,6 +6,7 @@ import { Songs, Finalization, TapestryLikes, TapestryComments, TapestryProfiles 
 import { useParams } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
+import { Heart, Zap, Headphones, Music, Trash2 } from "lucide-react";
 
 interface Comment {
     comment: { id: string; text: string; createdAt: string };
@@ -430,7 +431,7 @@ export default function SongPage() {
                                     transition: "all 0.2s",
                                 }}
                             >
-                                {liked ? "♥" : "♡"} {likeCount}
+                                {liked ? <Heart size={16} fill="#ec4899" /> : <Heart size={16} />} {likeCount}
                             </button>
                         </div>
                         {song.description && (
@@ -493,7 +494,7 @@ export default function SongPage() {
                                                 onClick={handleFinalize}
                                                 disabled={finalizing}
                                             >
-                                                {finalizing ? "Finalizing…" : "⚡ Finalize On-Chain"}
+                                                {finalizing ? "Finalizing…" : <><Zap size={16} /> Finalize On-Chain</>}
                                             </button>
                                             {finalizeError && (
                                                 <p style={{ color: "#f87171", fontSize: "0.82rem", marginTop: 10 }}>{finalizeError}</p>
@@ -610,8 +611,8 @@ export default function SongPage() {
                                                 </p>
                                             )}
                                             {r.audioUrl && (
-                                                <a href={r.audioUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.8rem", color: "#7c3aed" }}>
-                                                    🎧 Audio link ↗
+                                                <a href={r.audioUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.8rem", color: "#7c3aed", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                                                    <Headphones size={14} /> Audio link ↗
                                                 </a>
                                             )}
                                         </div>
@@ -679,7 +680,7 @@ export default function SongPage() {
                                                     fontSize: "0.85rem",
                                                 }}
                                             >
-                                                🎵
+                                                <Music size={18} strokeWidth={1.5} />
                                             </div>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontWeight: 600, fontSize: "0.85rem" }}>
@@ -782,7 +783,7 @@ export default function SongPage() {
                                             {c.author.profileImage ? (
                                                 // eslint-disable-next-line @next/next/no-img-element
                                                 <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                            ) : "🎵"}
+                                            ) : <Music size={18} strokeWidth={1.5} />}
                                         </div>
                                         <div style={{ flex: 1 }}>
                                             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -803,9 +804,12 @@ export default function SongPage() {
                                                             cursor: "pointer",
                                                             fontSize: "0.75rem",
                                                             padding: "2px 6px",
+                                                            display: "inline-flex",
+                                                            alignItems: "center",
+                                                            gap: 4,
                                                         }}
                                                     >
-                                                        Delete
+                                                        <Trash2 size={12} /> Delete
                                                     </button>
                                                 )}
                                             </div>

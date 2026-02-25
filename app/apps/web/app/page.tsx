@@ -3,6 +3,7 @@
 import { Navbar } from "../components/Navbar";
 import { SongCard } from "../components/SongCard";
 import Link from "next/link";
+import { Music, Lock, Coins, Sparkles, Check, ShieldCheck, Users, Globe, Fingerprint } from "lucide-react";
 
 // Mock songs for the landing discover preview
 const FEATURED_SONGS = [
@@ -37,19 +38,19 @@ const FEATURED_SONGS = [
 
 const FEATURES = [
     {
-        icon: "🎵",
+        icon: Music,
         title: "Collaborate",
         desc: "Invite co-writers and producers. Track every revision, every contribution — all attributed on-chain.",
         accent: "#7c3aed",
     },
     {
-        icon: "🔒",
+        icon: Lock,
         title: "Finalize On-Chain",
         desc: "Lock immutable royalty splits to Solana. Your Privy wallet signs — no server holds your keys.",
         accent: "#c026d3",
     },
     {
-        icon: "💸",
+        icon: Coins,
         title: "Earn Forever",
         desc: "Fans pay directly to the song. Revenue flows automatically to every contributor's wallet.",
         accent: "#facc15",
@@ -93,9 +94,9 @@ export default function LandingPage() {
                 <div style={{ position: "relative", maxWidth: 760 }}>
                     <span
                         className="badge badge-violet"
-                        style={{ marginBottom: 24, display: "inline-flex" }}
+                        style={{ marginBottom: 24, display: "inline-flex", alignItems: "center", gap: 6 }}
                     >
-                        ✦ Solana · Powered by Tapestry
+                        <Sparkles size={14} /> Solana · Powered by Tapestry
                     </span>
 
                     <h1
@@ -209,7 +210,7 @@ export default function LandingPage() {
                                     marginBottom: 20,
                                 }}
                             >
-                                {f.icon}
+                                <f.icon size={24} color={f.accent} strokeWidth={1.8} />
                             </div>
                             <h3
                                 style={{
@@ -274,10 +275,10 @@ export default function LandingPage() {
                         so collaborators can trust who they&apos;re working with.
                     </p>
                     <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-                        <span className="badge badge-violet">✓ Verified profiles</span>
-                        <span className="badge badge-violet">✓ Cross-app follows</span>
-                        <span className="badge badge-violet">✓ Social graph</span>
-                        <span className="badge badge-violet">✓ Trust signals</span>
+                        <span className="badge badge-violet" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><ShieldCheck size={13} /> Verified profiles</span>
+                        <span className="badge badge-violet" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Users size={13} /> Cross-app follows</span>
+                        <span className="badge badge-violet" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Globe size={13} /> Social graph</span>
+                        <span className="badge badge-violet" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Fingerprint size={13} /> Trust signals</span>
                     </div>
                 </div>
             </section>

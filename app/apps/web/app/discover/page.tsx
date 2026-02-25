@@ -4,6 +4,7 @@ import { Navbar } from "../../components/Navbar";
 import { SongCard } from "../../components/SongCard";
 import { Songs, TapestryProfiles } from "../../lib/api";
 import { useEffect, useState, useCallback } from "react";
+import { Music } from "lucide-react";
 
 const FILTERS = ["All", "Finalized", "Draft"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -148,7 +149,7 @@ export default function DiscoverPage() {
                             className="glass"
                             style={{ padding: "56px 40px", textAlign: "center" }}
                         >
-                            <div style={{ fontSize: "3rem", marginBottom: 16 }}>🎵</div>
+                            <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
                             <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs found</h3>
                             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
                                 {activeFilter !== "All"

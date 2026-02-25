@@ -7,6 +7,7 @@ import { Songs, TapestryProfiles, TapestryFollow } from "../../../lib/api";
 import { useParams } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
+import { Music, UserCircle } from "lucide-react";
 
 interface TapestryProfile {
     profile?: {
@@ -240,9 +241,7 @@ export default function ProfilePage() {
                                     flexShrink: 0,
                                 }}
                             >
-                                <svg width="56" height="56" viewBox="0 0 24 24" fill="#374151">
-                                    <path d="M12 2C9.243 2 7 4.243 7 7C7 9.757 9.243 12 12 12C14.757 12 17 9.757 17 7C17 4.243 14.757 2 12 2ZM12 14C8.686 14 2 15.657 2 19V22H22V19C22 15.657 15.314 14 12 14Z" />
-                                </svg>
+                                <UserCircle size={56} color="#374151" strokeWidth={1.2} />
                             </div>
 
                             <div style={{ flex: 1, minWidth: 260 }}>
@@ -395,7 +394,7 @@ export default function ProfilePage() {
                                                     fontSize: "0.85rem",
                                                 }}
                                             >
-                                                🎵
+                                                <Music size={18} strokeWidth={1.5} />
                                             </div>
                                             <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>@{u.username}</span>
                                             <TapestryBadge username={u.username} size="sm" showLabel={false} />
@@ -501,7 +500,7 @@ export default function ProfilePage() {
                         </div>
                     ) : songs.length === 0 ? (
                         <div className="glass" style={{ padding: "56px 40px", textAlign: "center", marginBottom: 80 }}>
-                            <div style={{ fontSize: "3rem", marginBottom: 16 }}>🎵</div>
+                            <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
                             <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs yet</h3>
                             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
                                 {isSelf ? "Head to the Dashboard to create your first song." : "This artist hasn't published any songs yet."}

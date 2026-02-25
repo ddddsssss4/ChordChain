@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TapestryBadge } from "./TapestryBadge";
+import { ArrowRight } from "lucide-react";
 
 interface SongCardProps {
     id: string;
@@ -81,7 +82,7 @@ export function SongCard({
                                     width: 3,
                                     borderRadius: 3,
                                     backgroundColor: "#fff",
-                                    height: 10 + Math.random() * 40,
+                                    height: 10 + ((i * 17 + 7) % 40),
                                 }}
                             />
                         ))}
@@ -188,7 +189,7 @@ export function SongCard({
                                 transition: "background 0.2s",
                             }}
                         >
-                            View Details <span>→</span>
+                            View Details <ArrowRight size={14} />
                         </div>
                     </div>
                 </div>

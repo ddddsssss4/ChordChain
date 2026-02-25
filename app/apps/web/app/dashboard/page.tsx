@@ -6,6 +6,7 @@ import { Songs, TapestryProfiles } from "../../lib/api";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { User, Music, Plus, X } from "lucide-react";
 
 const TABS = ["All", "Draft", "Pending", "Finalized"] as const;
 type Tab = (typeof TABS)[number];
@@ -188,14 +189,15 @@ export default function DashboardPage() {
                                     onClick={() => router.push(`/profile/${wallet}`)}
                                     style={{ padding: "8px 20px" }}
                                 >
-                                    👤 My Profile
+                                    <User size={16} /> My Profile
                                 </button>
                             )}
                             <button
                                 className="btn btn-primary"
                                 onClick={() => setShowForm((v) => !v)}
+                                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                             >
-                                {showForm ? "× Cancel" : "+ New Song"}
+                                {showForm ? <><X size={16} /> Cancel</> : <><Plus size={16} /> New Song</>}
                             </button>
                         </div>
                     </div>
@@ -343,7 +345,7 @@ export default function DashboardPage() {
                             className="glass"
                             style={{ padding: "56px 40px", textAlign: "center" }}
                         >
-                            <div style={{ fontSize: "3rem", marginBottom: 16 }}>🎵</div>
+                            <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
                             <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>
                                 {activeTab === "All" ? "No songs yet" : `No ${activeTab.toLowerCase()} songs`}
                             </h3>
