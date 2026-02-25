@@ -1,6 +1,6 @@
 import { SocialFi } from "socialfi";
 
-const TAPESTRY_BASE = "https://api.usetapestry.dev/v1";
+const TAPESTRY_BASE = "https://api.usetapestry.dev/api/v1";
 const API_KEY = (): string => {
     const key = process.env.TAPESTRY_API_KEY;
     if (!key) throw new Error("TAPESTRY_API_KEY env var is not set");
@@ -23,10 +23,12 @@ export async function tapestryUpsertProfile(params: {
     bio?: string;
     imageUrl?: string;
 }) {
-    const c = client();
-    return c.profiles.findOrCreateCreate(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/profiles/findOrCreate?apiKey=${API_KEY()}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
             walletAddress: params.walletAddress,
             username: params.username,
             bio: params.bio,
@@ -38,8 +40,15 @@ export async function tapestryUpsertProfile(params: {
                     : []),
                 { key: "app", value: "chordchain" },
             ],
-        }
-    );
+        }),
+    });
+
+    if (!res.ok) {
+        const errorText = await res.text();
+        throw new Error(`Tapestry creation failed: ${res.statusText} - ${errorText}`);
+    }
+
+    return res.json();
 }
 
 /**

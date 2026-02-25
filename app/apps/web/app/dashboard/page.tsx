@@ -33,7 +33,10 @@ export default function DashboardPage() {
     const router = useRouter();
 
     const wallet =
-        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
+        // @ts-ignore
+        user?.linkedAccounts?.find((a) => a.type === "wallet" && a.chainType === "solana")?.address ||
+        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ||
+        null;
 
     const [songs, setSongs] = useState<Song[]>([]);
     const [loadingSongs, setLoadingSongs] = useState(false);

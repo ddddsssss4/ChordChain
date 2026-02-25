@@ -37,6 +37,7 @@
         "helmet": "^8.1.0",
         "morgan": "^1.10.1",
         "pino": "^10.3.1",
+        "socialfi": "^0.1.14",
         "zod": "^4.3.6",
       },
       "devDependencies": {

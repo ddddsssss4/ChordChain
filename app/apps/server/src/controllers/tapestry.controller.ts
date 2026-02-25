@@ -31,6 +31,7 @@ export async function upsertProfile(req: Request, res: Response) {
         const data = await tapestryUpsertProfile({ walletAddress, username, bio, imageUrl });
         return res.json({ data });
     } catch (e: any) {
+        console.error("Tapestry Error Data:", e.response?.data);
         return res.status(500).json({ error: e.message });
     }
 }

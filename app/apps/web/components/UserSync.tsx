@@ -16,7 +16,10 @@ export function UserSync() {
         if (!ready || !authenticated || !user || hasSynced.current) return;
 
         const wallet =
-            user.linkedAccounts?.find((a) => a.type === "wallet")?.address;
+            (user.linkedAccounts?.find(
+                (a: any) => a.type === "wallet" && a.chainType === "solana"
+            ) as any)?.address ||
+            (user.linkedAccounts?.find((a) => a.type === "wallet") as any)?.address;
         if (!wallet) return;
 
         hasSynced.current = true;

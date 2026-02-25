@@ -57,7 +57,11 @@ export default function SongPage() {
     const { user, authenticated } = usePrivy();
     const { wallets } = useWallets();
 
-    const wallet = user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
+    const wallet =
+        // @ts-ignore
+        user?.linkedAccounts?.find((a) => a.type === "wallet" && a.chainType === "solana")?.address ||
+        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ||
+        null;
 
     const [song, setSong] = useState<any>(null);
     const [songLoading, setSongLoading] = useState(true);

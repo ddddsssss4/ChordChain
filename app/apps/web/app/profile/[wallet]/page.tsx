@@ -45,7 +45,10 @@ export default function ProfilePage() {
     const wallet = (params?.wallet as string) ?? "";
     const { user } = usePrivy();
     const myWallet =
-        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
+        // @ts-ignore
+        user?.linkedAccounts?.find((a) => a.type === "wallet" && a.chainType === "solana")?.address ||
+        user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ||
+        null;
     const isSelf = myWallet === wallet;
 
     // Profile data
