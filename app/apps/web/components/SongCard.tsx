@@ -101,8 +101,8 @@ export function SongCard({
                             boxShadow: "0 8px 24px rgba(244,63,94,0.3)",
                         }}
                     >
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
-                            <path d="M9 18C9 19.6569 7.65685 21 6 21C4.34315 21 3 19.6569 3 18C3 16.3431 4.34315 15 6 15C7.65685 15 9 16.3431 9 18ZM9 18V5L21 2V15C21 16.6569 19.6568 18 18 18C16.3431 18 15 16.6569 15 15C15 13.3431 16.3431 12 18 12C19.6568 12 21 13.3431 21 15V6L9 9V18Z" />
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="white">
+                            <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
                         </svg>
                     </div>
 
@@ -131,7 +131,7 @@ export function SongCard({
                 <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14, zIndex: 10 }}>
                     <h3
                         className="truncate"
-                        style={{ fontSize: "1.3rem", fontFamily: "var(--font-display)", fontWeight: 800, color: "var(--text)" }}
+                        style={{ fontSize: "1.35rem", fontFamily: "var(--font-body)", fontWeight: 600, letterSpacing: "-0.01em", color: "var(--text)" }}
                     >
                         {title}
                     </h3>
@@ -169,7 +169,7 @@ export function SongCard({
                             borderTop: "1px solid var(--border)",
                         }}
                     >
-                        <span style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
+                        <span style={{ fontSize: "0.95rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
                             {contributorCount} contributor{contributorCount !== 1 ? "s" : ""}
                         </span>
                         <div
