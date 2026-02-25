@@ -137,11 +137,11 @@ export function SongCard({
                     </h3>
 
                     {/* Owner Row */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
                         <div
                             style={{
-                                width: 24,
-                                height: 24,
+                                width: 18,
+                                height: 18,
                                 borderRadius: "50%",
                                 background: coverGradient(ownerWallet),
                                 flexShrink: 0,
@@ -183,6 +183,8 @@ export function SongCard({
                                 display: "flex",
                                 alignItems: "center",
                                 gap: 6,
+                                whiteSpace: "nowrap",
+                                flexShrink: 0,
                                 transition: "background 0.2s",
                             }}
                         >

@@ -25,8 +25,8 @@ export function TapestryBadge({
                 padding: isSmall ? "2px 7px" : "3px 10px",
                 borderRadius: 100,
                 background: "rgba(124, 58, 237, 0.2)",
-                border: "1px solid rgba(124, 58, 237, 0.35)",
-                color: "#a78bfa",
+                border: "1px solid rgba(124, 58, 237, 0.25)",
+                color: "#5b21b6",
                 fontSize: isSmall ? "0.68rem" : "0.75rem",
                 fontWeight: 600,
                 letterSpacing: "0.03em",
@@ -40,10 +40,10 @@ export function TapestryBadge({
                 viewBox="0 0 12 12"
                 fill="none"
             >
-                <circle cx="6" cy="6" r="5.5" fill="#7c3aed" opacity="0.4" />
+                <circle cx="6" cy="6" r="5.5" fill="#8b5cf6" opacity="0.25" />
                 <path
                     d="M3.5 6L5.2 7.7L8.5 4.5"
-                    stroke="#a78bfa"
+                    stroke="#5b21b6"
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
