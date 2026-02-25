@@ -4,9 +4,10 @@ import { Navbar } from "../../../components/Navbar";
 import { TapestryBadge } from "../../../components/TapestryBadge";
 import { Songs, Finalization, TapestryLikes, TapestryComments, TapestryProfiles } from "../../../lib/api";
 import { useParams } from "next/navigation";
-import { usePrivy } from "@privy-io/react-auth";
+import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
 import { Heart, Zap, Headphones, Music, Trash2 } from "lucide-react";
+import { VersionedTransaction } from "@solana/web3.js";
 
 interface Comment {
     comment: { id: string; text: string; createdAt: string };
@@ -53,7 +54,8 @@ function SharesBar({ splits }: { splits: { userId: string; shares: number; user?
 export default function SongPage() {
     const params = useParams();
     const songId = params?.songId as string;
-    const { user } = usePrivy();
+    const { user, authenticated } = usePrivy();
+    const { wallets } = useWallets();
 
     const wallet = user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ?? null;
 
@@ -320,13 +322,25 @@ export default function SongPage() {
                 return;
             }
 
-            // Step 2: For now, we simulate the client signing
-            // In production, Privy would sign this TX and return the signature.
-            // Here we just confirm with a placeholder since the user needs
-            // a real wallet integration for actual signing.
-            const mockSignature = "simulated_" + Date.now();
+            // Step 2: Prompt the active Privy wallet to sign and send
+            const solanaWallet: any = wallets.find((w: any) => w.walletClientType === "privy" && w.chainType === "solana")
+                || wallets.find((w: any) => w.chainType === "solana");
 
-            await Finalization.confirm(songId, mockSignature);
+            if (!solanaWallet) {
+                setFinalizeError("No Solana wallet connected.");
+                return;
+            }
+
+            // Convert base64 to Uint8Array
+            const txBuffer = Buffer.from(txBase64, "base64");
+            const transaction = VersionedTransaction.deserialize(txBuffer);
+
+            // Get provider and sign/send
+            const provider = await solanaWallet.getSolanaProvider();
+            const { signature } = await provider.signAndSendTransaction(transaction);
+
+            // Step 3: Confirm with backend
+            await Finalization.confirm(songId, signature);
             await loadSong();
         } catch (e: any) {
             setFinalizeError(e.message);
