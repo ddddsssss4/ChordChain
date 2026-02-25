@@ -13,15 +13,14 @@ interface SongCardProps {
 }
 
 const STATUS_MAP = {
-    DRAFT: { label: "Draft", cls: "badge-muted" },
-    FINALIZATION_PENDING: { label: "Pending", cls: "badge-yellow" },
-    FINALIZED: { label: "On-Chain", cls: "badge-green" },
+    DRAFT: { label: "DRAFT", fg: "#6b7280", bg: "rgba(0,0,0,0.4)" },
+    FINALIZATION_PENDING: { label: "PENDING", fg: "#facc15", bg: "rgba(0,0,0,0.5)" },
+    FINALIZED: { label: "ON-CHAIN", fg: "#111827", bg: "rgba(255,255,255,0.6)" },
 } as const;
 
-// Generate a deterministic gradient from the song id
 function coverGradient(id: string) {
     const hue = (id.charCodeAt(0) + id.charCodeAt(id.length - 1)) % 360;
-    return `linear-gradient(135deg, hsl(${hue},70%,35%), hsl(${(hue + 60) % 360},80%,55%))`;
+    return `linear-gradient(135deg, hsl(${hue},70%,55%), hsl(${(hue + 40) % 360},80%,65%))`;
 }
 
 export function SongCard({
@@ -32,7 +31,6 @@ export function SongCard({
     tapestryUsername,
     contributorCount,
     status,
-    coverColor,
 }: SongCardProps) {
     const statusInfo = STATUS_MAP[status];
 
@@ -45,54 +43,101 @@ export function SongCard({
                     cursor: "pointer",
                     display: "flex",
                     flexDirection: "column",
+                    position: "relative",
+                    background: "var(--surface)",
                 }}
             >
-                {/* Cover art */}
+                {/* ── Top Cover (Dark + Waveform) ── */}
                 <div
                     style={{
-                        height: 180,
-                        background: coverColor ?? coverGradient(id),
+                        height: 160,
+                        backgroundColor: "#111827",
                         position: "relative",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        borderRadius: "var(--radius-lg) var(--radius-lg) 0 0",
                         overflow: "hidden",
                     }}
                 >
-                    {/* Musical note icon */}
-                    <svg width="52" height="52" viewBox="0 0 52 52" fill="none" opacity="0.3">
-                        <path
-                            d="M20 38V16l24-4v22"
-                            stroke="white"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                        <circle cx="16" cy="38" r="4" fill="white" />
-                        <circle cx="40" cy="34" r="4" fill="white" />
+                    {/* Wavy bottom border (decorative) */}
+                    <svg
+                        width="100%"
+                        height="40"
+                        viewBox="0 0 1440 100"
+                        preserveAspectRatio="none"
+                        style={{ position: "absolute", bottom: 0, left: 0, fill: "var(--surface)", zIndex: 2 }}
+                    >
+                        <path d="M0,50 C320,120 420,0 720,50 C1020,100 1120,-20 1440,50 L1440,100 L0,100 Z" opacity="0.5" />
+                        <path d="M0,70 C280,-10 400,100 720,70 C1040,40 1160,120 1440,70 L1440,100 L0,100 Z" opacity="0.3" />
+                        <path d="M0,90 C300,130 400,30 720,80 C1040,130 1140,20 1440,90 L1440,100 L0,100 Z" />
                     </svg>
+
+                    {/* Fake waveform bars */}
+                    <div style={{ position: "absolute", display: "flex", gap: 4, width: "100%", justifyContent: "center", alignItems: "center", opacity: 0.6 }}>
+                        {Array.from({ length: 40 }).map((_, i) => (
+                            <div
+                                key={i}
+                                style={{
+                                    width: 3,
+                                    borderRadius: 3,
+                                    backgroundColor: "#fff",
+                                    height: 10 + Math.random() * 40,
+                                }}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Center Icon Block */}
+                    <div
+                        style={{
+                            width: 64,
+                            height: 64,
+                            background: "linear-gradient(135deg, #f43f5e, #fb7185)",
+                            borderRadius: 16,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            zIndex: 1,
+                            boxShadow: "0 8px 24px rgba(244,63,94,0.3)",
+                        }}
+                    >
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+                            <path d="M9 18C9 19.6569 7.65685 21 6 21C4.34315 21 3 19.6569 3 18C3 16.3431 4.34315 15 6 15C7.65685 15 9 16.3431 9 18ZM9 18V5L21 2V15C21 16.6569 19.6568 18 18 18C16.3431 18 15 16.6569 15 15C15 13.3431 16.3431 12 18 12C19.6568 12 21 13.3431 21 15V6L9 9V18Z" />
+                        </svg>
+                    </div>
 
                     {/* Status badge top-right */}
                     <span
-                        className={`badge ${statusInfo.cls}`}
-                        style={{ position: "absolute", top: 12, right: 12 }}
+                        style={{
+                            position: "absolute",
+                            top: 14,
+                            right: 14,
+                            background: statusInfo.bg,
+                            color: statusInfo.fg,
+                            padding: "4px 12px",
+                            borderRadius: 100,
+                            fontSize: "0.65rem",
+                            fontWeight: 700,
+                            letterSpacing: "0.06em",
+                            backdropFilter: "blur(8px)",
+                            zIndex: 3,
+                        }}
                     >
                         {statusInfo.label}
                     </span>
                 </div>
 
-                {/* Card body */}
-                <div style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+                {/* ── Card Body (Clean Light Theme) ── */}
+                <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14, zIndex: 10 }}>
                     <h3
                         className="truncate"
-                        style={{ fontSize: "1rem", fontFamily: "var(--font-display)", fontWeight: 700 }}
+                        style={{ fontSize: "1.3rem", fontFamily: "var(--font-display)", fontWeight: 800, color: "var(--text)" }}
                     >
                         {title}
                     </h3>
 
-                    {/* Owner */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {/* Owner Row */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div
                             style={{
                                 width: 24,
@@ -104,42 +149,49 @@ export function SongCard({
                         />
                         <span
                             className="truncate"
-                            style={{ fontSize: "0.8rem", color: "var(--muted)" }}
+                            style={{ fontSize: "0.95rem", color: "var(--muted)", fontWeight: 500 }}
                         >
-                            {ownerName ??
-                                `${ownerWallet.slice(0, 4)}…${ownerWallet.slice(-4)}`}
+                            {ownerName ?? `${ownerWallet.slice(0, 4)}…${ownerWallet.slice(-4)}`}
                         </span>
                         {tapestryUsername && (
                             <TapestryBadge username={tapestryUsername} size="sm" showLabel={false} />
                         )}
                     </div>
 
-                    {/* Footer stats */}
+                    {/* Footer Row */}
                     <div
                         style={{
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
-                            paddingTop: 8,
+                            paddingTop: 16,
+                            marginTop: 4,
                             borderTop: "1px solid var(--border)",
-                            marginTop: 2,
                         }}
                     >
-                        <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
+                        <span style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
                             {contributorCount} contributor{contributorCount !== 1 ? "s" : ""}
                         </span>
-                        <span
+                        <div
                             style={{
-                                fontSize: "0.75rem",
-                                color: "#7c3aed",
+                                background: "#374151",
+                                color: "#ffffff",
+                                padding: "8px 16px",
+                                borderRadius: 100,
+                                fontSize: "0.85rem",
                                 fontWeight: 600,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 6,
+                                transition: "background 0.2s",
                             }}
                         >
-                            View →
-                        </span>
+                            View Details <span>→</span>
+                        </div>
                     </div>
                 </div>
             </article>
         </Link>
     );
 }
+

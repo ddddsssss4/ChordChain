@@ -182,53 +182,103 @@ export default function DashboardPage() {
             <main style={{ paddingTop: 100, minHeight: "100vh", paddingBottom: 80 }}>
                 <div className="container" style={{ maxWidth: 900 }}>
 
-                    {/* Profile card — real Tapestry data */}
-                    <div className="glass" style={{ padding: "36px 40px", marginBottom: 32 }}>
-                        <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-                            <AvatarCircle size={80} />
-                            <div style={{ flex: 1, minWidth: 220 }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6, flexWrap: "wrap" }}>
+                    {/* Profile card — Image 2 reference layout */}
+                    <div className="glass" style={{ padding: "40px", marginBottom: 32 }}>
+                        <div style={{ display: "flex", gap: 32, alignItems: "center", flexWrap: "wrap" }}>
+                            {/* Avatar */}
+                            <div
+                                style={{
+                                    width: 110,
+                                    height: 110,
+                                    borderRadius: "50%",
+                                    background: "#f4f4f5",
+                                    border: "1px solid var(--border)",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    flexShrink: 0,
+                                }}
+                            >
+                                <svg width="56" height="56" viewBox="0 0 24 24" fill="#374151">
+                                    <path d="M12 2C9.243 2 7 4.243 7 7C7 9.757 9.243 12 12 12C14.757 12 17 9.757 17 7C17 4.243 14.757 2 12 2ZM12 14C8.686 14 2 15.657 2 19V22H22V19C22 15.657 15.314 14 12 14Z" />
+                                </svg>
+                            </div>
+
+                            <div style={{ flex: 1, minWidth: 260 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6 }}>
                                     {loadingProfile ? (
-                                        <div className="skeleton" style={{ width: 160, height: 28 }} />
+                                        <div className="skeleton" style={{ width: 160, height: 32 }} />
                                     ) : (
                                         <>
-                                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: 800 }}>
-                                                {username ? `@${username}` : "Your ChordChain Profile"}
+                                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", fontWeight: 800, color: "var(--text)" }}>
+                                                {username ? `@${username}` : "Your Profile"}
                                             </h1>
                                             {username && <TapestryBadge username={username} />}
                                         </>
                                     )}
                                 </div>
-                                {bio && (
-                                    <p style={{ color: "var(--muted)", fontSize: "0.9rem", lineHeight: 1.6, marginBottom: 16, maxWidth: 460 }}>
+
+                                {bio ? (
+                                    <p style={{ color: "var(--muted)", fontSize: "0.95rem", lineHeight: 1.5, marginBottom: 20 }}>
                                         {bio}
                                     </p>
+                                ) : (
+                                    <p style={{ color: "var(--border-hover)", fontSize: "0.95rem", marginBottom: 20 }}>
+                                        Welcome to ChordChain 🎵
+                                    </p>
                                 )}
+
                                 {/* Real Tapestry social counts */}
-                                <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
+                                <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", marginBottom: 28 }}>
                                     {[
                                         { label: "Followers", value: followers },
                                         { label: "Following", value: following },
-                                        { label: "Total Likes", value: totalLikes },
                                         { label: "Songs", value: songs.length },
-                                    ].map((s) => (
-                                        <div key={s.label}>
-                                            <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "1.3rem" }}>
-                                                {loadingProfile && s.label !== "Songs" ? (
-                                                    <div className="skeleton" style={{ width: 36, height: 22, display: "inline-block" }} />
-                                                ) : (
-                                                    s.value
-                                                )}
+                                    ].map((s, i) => (
+                                        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 24 }}>
+                                            <div>
+                                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.2rem", color: "var(--text)" }}>
+                                                    {loadingProfile && s.label !== "Songs" ? (
+                                                        <div className="skeleton" style={{ width: 36, height: 22, display: "inline-block" }} />
+                                                    ) : (
+                                                        s.value
+                                                    )}
+                                                </div>
+                                                <div style={{ color: "var(--muted)", fontSize: "0.8rem", marginTop: 2 }}>{s.label}</div>
                                             </div>
-                                            <div style={{ color: "var(--muted)", fontSize: "0.75rem" }}>{s.label}</div>
+                                            {i < 2 && (
+                                                <div style={{ width: 1, height: 28, background: "var(--border)" }} />
+                                            )}
                                         </div>
                                     ))}
                                 </div>
-                                {wallet && (
-                                    <div style={{ marginTop: 12, fontSize: "0.75rem", color: "var(--muted)", fontFamily: "monospace" }}>
-                                        {wallet.slice(0, 8)}…{wallet.slice(-8)}
-                                    </div>
-                                )}
+
+                                {/* Divider & Actions */}
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: 16,
+                                        paddingTop: 24,
+                                        borderTop: "1px solid var(--border)",
+                                        background: "linear-gradient(to bottom, transparent, rgba(249,250,251,0.5))",
+                                        margin: "0 -40px -40px",
+                                        paddingLeft: 40,
+                                        paddingRight: 40,
+                                        paddingBottom: 24,
+                                        borderBottomLeftRadius: "var(--radius-lg)",
+                                        borderBottomRightRadius: "var(--radius-lg)"
+                                    }}
+                                >
+                                    <button className="btn btn-primary" style={{ padding: "8px 24px" }}>
+                                        Edit Profile
+                                    </button>
+                                    {wallet && (
+                                        <span style={{ fontSize: "0.85rem", color: "var(--muted)", fontFamily: "monospace" }}>
+                                            {wallet.slice(0, 6)}…{wallet.slice(-6)}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>

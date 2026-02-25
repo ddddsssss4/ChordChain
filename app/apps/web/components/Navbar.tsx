@@ -35,10 +35,10 @@ export function Navbar() {
                 backdropFilter: scrolled ? "blur(24px) saturate(180%)" : "none",
                 WebkitBackdropFilter: scrolled ? "blur(24px) saturate(180%)" : "none",
                 background: scrolled
-                    ? "rgba(6, 0, 15, 0.75)"
+                    ? "var(--surface)"
                     : "transparent",
                 borderBottom: scrolled
-                    ? "1px solid rgba(255,255,255,0.07)"
+                    ? "1px solid var(--border)"
                     : "1px solid transparent",
             }}
         >
@@ -84,7 +84,7 @@ export function Navbar() {
                             <span
                                 style={{
                                     fontSize: "0.78rem",
-                                    color: "rgba(255,255,255,0.45)",
+                                    color: "var(--muted)",
                                     fontFamily: "monospace",
                                 }}
                             >
@@ -120,7 +120,7 @@ function NavLink({
         <Link
             href={href}
             style={{
-                color: "rgba(255,255,255,0.6)",
+                color: "var(--muted)",
                 textDecoration: "none",
                 fontSize: "0.9rem",
                 fontWeight: 500,
@@ -129,13 +129,11 @@ function NavLink({
                 transition: "color 0.15s, background 0.15s",
             }}
             onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.color = "#fff";
-                (e.currentTarget as HTMLElement).style.background =
-                    "rgba(255,255,255,0.06)";
+                (e.currentTarget as HTMLElement).style.color = "var(--text)";
+                (e.currentTarget as HTMLElement).style.background = "var(--surface-hover)";
             }}
             onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.color =
-                    "rgba(255,255,255,0.6)";
+                (e.currentTarget as HTMLElement).style.color = "var(--muted)";
                 (e.currentTarget as HTMLElement).style.background = "transparent";
             }}
         >

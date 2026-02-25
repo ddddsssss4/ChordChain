@@ -58,7 +58,8 @@ const FEATURES = [
 
 export default function LandingPage() {
     return (
-        <>
+        <div className="dark-context">
+            <div className="web3-gradient-bg" />
             <Navbar />
 
             {/* ── Hero ─────────────────────────────────────────── */}
@@ -342,6 +343,6 @@ export default function LandingPage() {
                     <span>© 2026</span>
                 </div>
             </footer>
-        </>
+        </div>
     );
 }

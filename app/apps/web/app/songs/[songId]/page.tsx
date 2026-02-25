@@ -240,7 +240,7 @@ export default function SongPage() {
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginBottom: 28 }}>
                         {/* Splits */}
                         <div className="glass" style={{ padding: 28 }}>
-                            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.05rem", marginBottom: 24, color: "rgba(255,255,255,0.7)" }}>
+                            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.05rem", marginBottom: 24, color: "var(--muted)" }}>
                                 Royalty Splits
                             </h2>
                             {song.splits?.length > 0 ? (
@@ -254,7 +254,7 @@ export default function SongPage() {
 
                         {/* On-chain record */}
                         <div className="glass" style={{ padding: 28 }}>
-                            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.05rem", marginBottom: 18, color: "rgba(255,255,255,0.7)" }}>
+                            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.05rem", marginBottom: 18, color: "var(--muted)" }}>
                                 On-Chain Record
                             </h2>
                             {song.onChainTxId ? (
@@ -290,7 +290,7 @@ export default function SongPage() {
 
                     {/* ── Comments Section (from Tapestry) ─── */}
                     <div className="glass" style={{ padding: "28px 32px" }}>
-                        <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", marginBottom: 24, color: "rgba(255,255,255,0.7)" }}>
+                        <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", marginBottom: 24, color: "var(--muted)" }}>
                             Comments
                             <span style={{ marginLeft: 10, fontSize: "0.8rem", color: "var(--muted)", fontFamily: "var(--font-body)", fontWeight: 400 }}>
                                 powered by Tapestry
@@ -307,11 +307,11 @@ export default function SongPage() {
                                     placeholder="Leave a comment…"
                                     style={{
                                         flex: 1,
-                                        background: "rgba(255,255,255,0.05)",
+                                        background: "var(--surface)",
                                         border: "1px solid var(--border)",
                                         borderRadius: 10,
                                         padding: "10px 14px",
-                                        color: "#fff",
+                                        color: "var(--text)",
                                         fontSize: "0.9rem",
                                         outline: "none",
                                     }}
@@ -351,7 +351,7 @@ export default function SongPage() {
                                             display: "flex",
                                             gap: 12,
                                             padding: "14px 16px",
-                                            background: "rgba(255,255,255,0.03)",
+                                            background: "var(--surface-hover)",
                                             borderRadius: 12,
                                             border: "1px solid var(--border)",
                                         }}
@@ -384,7 +384,7 @@ export default function SongPage() {
                                                     {new Date(c.comment.createdAt).toLocaleDateString()}
                                                 </span>
                                             </div>
-                                            <p style={{ fontSize: "0.9rem", lineHeight: 1.5, color: "rgba(255,255,255,0.8)" }}>
+                                            <p style={{ fontSize: "0.9rem", lineHeight: 1.5, color: "var(--text)" }}>
                                                 {c.comment.text}
                                             </p>
                                         </div>
