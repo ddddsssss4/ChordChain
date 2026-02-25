@@ -2,38 +2,48 @@ import { Request, Response } from "express";
 import { finalizationService } from "../services/finalization.service";
 
 export class FinalizationController {
+    /**
+     * POST /api/v1/songs/:songId/finalize
+     *
+     * Builds the unsigned finalize_song Solana transaction and returns it
+     * as base64 for the frontend (Privy) to sign and broadcast.
+     */
     async prepareFinalization(req: Request, res: Response) {
         const { songId } = req.params;
 
         try {
-            const result = await finalizationService.prepareFinalizePayload(
-                songId as string
-            );
-
+            const payload = await finalizationService.prepareFinalizePayload(songId as string);
             return res.status(200).json({
                 status: "success",
-                message: "Finalization payload prepared. Sign and submit the on-chain transaction.",
-                data: result,
+                message: "Transaction built. Sign and broadcast with your wallet.",
+                data: payload,
             });
         } catch (err: any) {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
 
+    /**
+     * POST /api/v1/songs/:songId/confirm-finalization
+     *
+     * Records the on-chain TX signature after the client has signed
+     * and broadcast the transaction. Marks the song as FINALIZED.
+     */
     async confirmFinalization(req: Request, res: Response) {
         const { songId } = req.params;
-        const { onChainTxId } = req.body;
+        const { txSignature } = req.body;
 
         try {
-            const song = await finalizationService.confirmFinalization(
-                songId as string,
-                onChainTxId
-            );
-
+            const song = await finalizationService.confirmFinalization(songId as string, txSignature);
             return res.status(200).json({
                 status: "success",
-                message: "Song finalized and locked on-chain.",
-                data: song,
+                message: "Song finalized on-chain successfully.",
+                data: {
+                    songId: song.id,
+                    status: song.status,
+                    onChainTxId: song.onChainTxId,
+                    metadataHash: song.metadataHash,
+                },
             });
         } catch (err: any) {
             return res.status(400).json({ status: "error", message: err.message });
