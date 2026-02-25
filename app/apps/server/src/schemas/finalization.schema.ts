@@ -1,16 +1,22 @@
 import { z } from "zod";
 
+// Schema for POST /api/v1/songs/:songId/finalize
+// No body required — songId is in the URL params
 export const prepareFinalizeSchema = z.object({
     params: z.object({
         songId: z.string().min(1, "Song ID is required"),
     }),
 });
 
+// Schema for POST /api/v1/songs/:songId/confirm-finalization
 export const confirmFinalizationSchema = z.object({
     params: z.object({
         songId: z.string().min(1, "Song ID is required"),
     }),
     body: z.object({
-        onChainTxId: z.string().min(1, "On-chain transaction signature is required"),
+        txSignature: z
+            .string()
+            .min(1, "Transaction signature is required")
+            .max(128, "Transaction signature is too long"),
     }),
 });
