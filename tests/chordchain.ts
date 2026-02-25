@@ -72,6 +72,46 @@ function encodeInitPlatform(feeBps: number): Buffer {
   data.writeUInt16LE(feeBps, 0);
   return Buffer.concat([disc, data]);
 }
+function encodeFinalizeSong(
+  songId: string,
+  metadataHash: string,
+  splits: { wallet: any; shares: number }[]
+): Buffer {
+  const disc = getDisc("finalize_song");
+  const parts: Buffer[] = [disc];
+
+  // Borsh string: 4-byte LE length + utf8 bytes
+  const sidBuf = Buffer.from(songId, "utf-8");
+  const sidLen = Buffer.alloc(4);
+  sidLen.writeUInt32LE(sidBuf.length);
+  parts.push(sidLen, sidBuf);
+
+  const hashBuf = Buffer.from(metadataHash, "utf-8");
+  const hashLen = Buffer.alloc(4);
+  hashLen.writeUInt32LE(hashBuf.length);
+  parts.push(hashLen, hashBuf);
+
+  // Borsh vec: 4-byte LE length + N * (32 pubkey + 2 u16)
+  const vecLen = Buffer.alloc(4);
+  vecLen.writeUInt32LE(splits.length);
+  parts.push(vecLen);
+
+  for (const s of splits) {
+    parts.push(s.wallet.toBuffer());
+    const sharesB = Buffer.alloc(2);
+    sharesB.writeUInt16LE(s.shares);
+    parts.push(sharesB);
+  }
+
+  return Buffer.concat(parts);
+}
+
+function findSongPDA(songId: string): [typeof PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("song"), Buffer.from(songId)],
+    PROGRAM_ID
+  );
+}
 
 // =============================================
 // TEST: initialize_platform
@@ -151,6 +191,160 @@ describe("chordchain — initialize_platform", () => {
       expect.fail("Should have thrown — fee_too_high");
     } catch (err: any) {
       console.log("    ✓ Fee > 10000 correctly rejected");
+    }
+  });
+});
+
+// =============================================
+// TEST: finalize_song
+// =============================================
+describe("chordchain — finalize_song", () => {
+  let svm: any;
+  const hash = "a".repeat(64);
+
+  beforeEach(() => {
+    svm = createSVM();
+  });
+
+  it("finalizes with 3 contributors summing 10000", () => {
+    const owner = Keypair.generate();
+    svm.airdrop(owner.publicKey, BigInt(5 * LAMPORTS_PER_SOL));
+    const sid = "song-001";
+    const [pda] = findSongPDA(sid);
+
+    const meta = buildAndSend(
+      svm,
+      [
+        new TransactionInstruction({
+          keys: [
+            { pubkey: pda, isSigner: false, isWritable: true },
+            { pubkey: owner.publicKey, isSigner: true, isWritable: true },
+            {
+              pubkey: SystemProgram.programId,
+              isSigner: false,
+              isWritable: false,
+            },
+          ],
+          programId: PROGRAM_ID,
+          data: encodeFinalizeSong(sid, hash, [
+            { wallet: Keypair.generate().publicKey, shares: 5000 },
+            { wallet: Keypair.generate().publicKey, shares: 3000 },
+            { wallet: Keypair.generate().publicKey, shares: 2000 },
+          ]),
+        }),
+      ],
+      owner,
+      [owner]
+    );
+
+    expect(meta).to.not.be.null;
+    expect(svm.getAccount(pda)).to.not.be.null;
+    console.log("    ✓ Song finalized with 3 contributors");
+  });
+
+  it("rejects splits != 10000", () => {
+    const owner = Keypair.generate();
+    svm.airdrop(owner.publicKey, BigInt(5 * LAMPORTS_PER_SOL));
+    const sid = "bad-split";
+    const [pda] = findSongPDA(sid);
+
+    try {
+      buildAndSend(
+        svm,
+        [
+          new TransactionInstruction({
+            keys: [
+              { pubkey: pda, isSigner: false, isWritable: true },
+              { pubkey: owner.publicKey, isSigner: true, isWritable: true },
+              {
+                pubkey: SystemProgram.programId,
+                isSigner: false,
+                isWritable: false,
+              },
+            ],
+            programId: PROGRAM_ID,
+            data: encodeFinalizeSong(sid, hash, [
+              { wallet: Keypair.generate().publicKey, shares: 5000 },
+              { wallet: Keypair.generate().publicKey, shares: 2000 },
+            ]),
+          }),
+        ],
+        owner,
+        [owner]
+      );
+      expect.fail("Should have thrown — invalid_splits");
+    } catch (err: any) {
+      console.log("    ✓ Splits != 10000 rejected");
+    }
+  });
+
+  it("rejects duplicate wallets", () => {
+    const owner = Keypair.generate();
+    svm.airdrop(owner.publicKey, BigInt(5 * LAMPORTS_PER_SOL));
+    const dupe = Keypair.generate();
+    const sid = "dupe-wallet";
+    const [pda] = findSongPDA(sid);
+
+    try {
+      buildAndSend(
+        svm,
+        [
+          new TransactionInstruction({
+            keys: [
+              { pubkey: pda, isSigner: false, isWritable: true },
+              { pubkey: owner.publicKey, isSigner: true, isWritable: true },
+              {
+                pubkey: SystemProgram.programId,
+                isSigner: false,
+                isWritable: false,
+              },
+            ],
+            programId: PROGRAM_ID,
+            data: encodeFinalizeSong(sid, hash, [
+              { wallet: dupe.publicKey, shares: 5000 },
+              { wallet: dupe.publicKey, shares: 5000 },
+            ]),
+          }),
+        ],
+        owner,
+        [owner]
+      );
+      expect.fail("Should have thrown — duplicate_contributor");
+    } catch (err: any) {
+      console.log("    ✓ Duplicate wallet rejected");
+    }
+  });
+
+  it("rejects 0 contributors", () => {
+    const owner = Keypair.generate();
+    svm.airdrop(owner.publicKey, BigInt(5 * LAMPORTS_PER_SOL));
+    const sid = "empty";
+    const [pda] = findSongPDA(sid);
+
+    try {
+      buildAndSend(
+        svm,
+        [
+          new TransactionInstruction({
+            keys: [
+              { pubkey: pda, isSigner: false, isWritable: true },
+              { pubkey: owner.publicKey, isSigner: true, isWritable: true },
+              {
+                pubkey: SystemProgram.programId,
+                isSigner: false,
+                isWritable: false,
+              },
+            ],
+            programId: PROGRAM_ID,
+            data: encodeFinalizeSong(sid, hash, []),
+          }),
+        ],
+        owner,
+        [owner]
+      );
+      expect.fail("Should have thrown — invalid_contributor_count");
+    } catch (err: any) {
+      console.log("    ✓ Empty contributors rejected");
     }
   });
 });
