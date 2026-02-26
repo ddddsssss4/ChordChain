@@ -6,9 +6,6 @@ import { Songs, TapestryProfiles } from "../../lib/api";
 import { useEffect, useState, useCallback } from "react";
 import { Music } from "lucide-react";
 
-const FILTERS = ["All", "Finalized", "Draft"] as const;
-type Filter = (typeof FILTERS)[number];
-
 interface Song {
     id: string;
     title: string;
@@ -25,7 +22,6 @@ interface OwnerInfo {
 }
 
 export default function DiscoverPage() {
-    const [activeFilter, setActiveFilter] = useState<Filter>("All");
     const [songs, setSongs] = useState<Song[]>([]);
     const [loading, setLoading] = useState(true);
     const [ownerMap, setOwnerMap] = useState<Record<string, OwnerInfo>>({});
@@ -34,10 +30,12 @@ export default function DiscoverPage() {
         setLoading(true);
         try {
             const res = await Songs.list();
-            setSongs(res.data ?? []);
+            // Only keep FINALIZED songs in the discover page
+            const finalizedSongs = (res.data ?? []).filter((s: Song) => s.status === "FINALIZED");
+            setSongs(finalizedSongs);
 
             // Fetch Tapestry profiles for all unique owners
-            const ownerIds = [...new Set((res.data ?? []).map((s: Song) => s.owner?.walletAddress || s.ownerId))];
+            const ownerIds = [...new Set(finalizedSongs.map((s: Song) => s.owner?.walletAddress || s.ownerId))];
             const profiles: Record<string, OwnerInfo> = {};
 
             await Promise.allSettled(
@@ -69,13 +67,6 @@ export default function DiscoverPage() {
         loadSongs();
     }, [loadSongs]);
 
-    const filtered = songs.filter((s) => {
-        if (activeFilter === "All") return true;
-        if (activeFilter === "Finalized") return s.status === "FINALIZED";
-        if (activeFilter === "Draft") return s.status === "DRAFT" || s.status === "FINALIZATION_PENDING";
-        return true;
-    });
-
     return (
         <>
             <Navbar />
@@ -99,34 +90,10 @@ export default function DiscoverPage() {
                         </p>
                     </div>
 
-                    {/* Filters */}
+                    {/* Stats */}
                     <div style={{ display: "flex", gap: 8, marginBottom: 36, flexWrap: "wrap" }}>
-                        {FILTERS.map((f) => (
-                            <button
-                                key={f}
-                                onClick={() => setActiveFilter(f)}
-                                style={{
-                                    padding: "8px 20px",
-                                    borderRadius: 100,
-                                    border: "1px solid",
-                                    fontSize: "0.85rem",
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                    transition: "all 0.2s",
-                                    background:
-                                        activeFilter === f
-                                            ? "linear-gradient(135deg, #7c3aed, #c026d3)"
-                                            : "var(--surface)",
-                                    borderColor:
-                                        activeFilter === f ? "transparent" : "var(--border)",
-                                    color: activeFilter === f ? "#fff" : "var(--text)",
-                                }}
-                            >
-                                {f}
-                            </button>
-                        ))}
-                        <span style={{ marginLeft: "auto", color: "var(--muted)", fontSize: "0.85rem", alignSelf: "center" }}>
-                            {filtered.length} song{filtered.length !== 1 ? "s" : ""}
+                        <span style={{ color: "var(--muted)", fontSize: "0.85rem", alignSelf: "center" }}>
+                            {songs.length} finalized song{songs.length !== 1 ? "s" : ""}
                         </span>
                     </div>
 
@@ -144,7 +111,7 @@ export default function DiscoverPage() {
                                 <div key={i} className="skeleton" style={{ height: 280, borderRadius: 20 }} />
                             ))}
                         </div>
-                    ) : filtered.length === 0 ? (
+                    ) : songs.length === 0 ? (
                         <div
                             className="glass"
                             style={{ padding: "56px 40px", textAlign: "center" }}
@@ -152,9 +119,7 @@ export default function DiscoverPage() {
                             <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
                             <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs found</h3>
                             <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                                {activeFilter !== "All"
-                                    ? `No ${activeFilter.toLowerCase()} songs yet. Try a different filter.`
-                                    : "Be the first to create a song!"}
+                                There are no finalized songs yet.
                             </p>
                         </div>
                     ) : (
@@ -166,7 +131,7 @@ export default function DiscoverPage() {
                                 paddingBottom: 80,
                             }}
                         >
-                            {filtered.map((s) => {
+                            {songs.map((s) => {
                                 const walletAddr = s.owner?.walletAddress || s.ownerId;
                                 const info = ownerMap[walletAddr];
                                 return (
@@ -189,3 +154,4 @@ export default function DiscoverPage() {
         </>
     );
 }
+
