@@ -287,8 +287,9 @@ export default function SongPage() {
             }
 
             // Step 2: Prompt the active Privy wallet to sign and send
-            const solanaWallet: any = wallets.find((w: any) => w.walletClientType === "privy" && w.chainType === "solana")
-                || wallets.find((w: any) => w.chainType === "solana");
+            const solanaWallet: any =
+                wallets.find((w: any) => w.address === wallet) ||
+                wallets.find((w: any) => w.chainType === "solana");
 
             if (!solanaWallet) {
                 setFinalizeError("No Solana wallet connected.");
@@ -332,8 +333,9 @@ export default function SongPage() {
                 return;
             }
 
-            const solanaWallet: any = wallets.find((w: any) => w.walletClientType === "privy" && w.chainType === "solana")
-                || wallets.find((w: any) => w.chainType === "solana");
+            const solanaWallet: any =
+                wallets.find((w: any) => w.address === wallet) ||
+                wallets.find((w: any) => w.chainType === "solana");
 
             if (!solanaWallet) {
                 setBuyError("No Solana wallet connected.");
