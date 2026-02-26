@@ -23,23 +23,20 @@ pub mod chordchain {
         handle_initialize_platform(ctx, fee_basis_points)
     }
 
-    /// Locks a song's contributor splits immutably on-chain.
+    /// Locks a song's contributor cuts immutably on-chain.
     pub fn finalize_song(
         ctx: Context<FinalizeSong>,
         song_id: String,
         metadata_hash: String,
+        price: u64,
+        owner_royalty: u16,
         splits: Vec<SplitInput>,
     ) -> Result<()> {
-        handle_finalize_song(ctx, song_id, metadata_hash, splits)
+        handle_finalize_song(ctx, song_id, metadata_hash, price, owner_royalty, splits)
     }
 
-    /// Accepts SOL payment for a song, splitting between platform fee and song escrow.
-    pub fn pay_for_song(ctx: Context<PayForSong>, amount: u64) -> Result<()> {
-        handle_pay_for_song(ctx, amount)
-    }
-
-    /// Allows a contributor to withdraw their accrued royalty share.
-    pub fn withdraw_royalties(ctx: Context<WithdrawRoyalties>) -> Result<()> {
-        handle_withdraw_royalties(ctx)
+    /// Accepts SOL payment for a song, splitting between owner, platform, and contributors.
+    pub fn buy_song(ctx: Context<BuySong>) -> Result<()> {
+        handle_buy_song(ctx)
     }
 }

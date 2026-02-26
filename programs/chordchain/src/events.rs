@@ -9,17 +9,10 @@ pub struct SongFinalized {
 }
 
 #[event]
-pub struct PaymentReceived {
+pub struct SongPurchased {
     pub song_id: String,
-    pub payer: Pubkey,
-    pub total_amount: u64,
+    pub buyer: Pubkey,
+    pub price: u64,
     pub fee_amount: u64,
-    pub song_amount: u64,
-}
-
-#[event]
-pub struct RoyaltyWithdrawn {
-    pub song_id: String,
-    pub contributor: Pubkey,
-    pub amount: u64,
+    pub owner_amount: u64,
 }

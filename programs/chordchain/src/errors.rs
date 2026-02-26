@@ -5,26 +5,32 @@ pub enum ChordChainError {
     #[msg("Fee basis points cannot exceed 10000")]
     FeeTooHigh,
 
-    #[msg("Contributors count must be between 1 and MAX_CONTRIBUTORS")]
+    #[msg("Contributors count must be between 0 and MAX_CONTRIBUTORS")]
     InvalidContributorCount,
 
-    #[msg("Splits must sum to exactly 10000 basis points")]
+    #[msg("The sum of fixed cuts exceeds the song price")]
     InvalidSplits,
 
     #[msg("Duplicate contributor wallet detected in splits")]
     DuplicateContributor,
 
-    #[msg("Each contributor must have shares greater than 0")]
-    ZeroShares,
-
     #[msg("Payment amount must be greater than 0")]
     InvalidAmount,
 
-    #[msg("You are not a registered contributor on this song")]
-    NotAContributor,
+    #[msg("Provided owner account does not match song's owner")]
+    InvalidOwnerAccount,
 
-    #[msg("No royalties available for withdrawal at this time")]
-    NoRoyaltiesAvailable,
+    #[msg("Provided treasury account does not match platform's treasury")]
+    InvalidTreasuryAccount,
+
+    #[msg("A required contributor account is missing from remaining_accounts")]
+    MissingContributorAccount,
+
+    #[msg("A contributor account must be a signer to approve their split")]
+    ContributorMustSign,
+
+    #[msg("A contributor signature is missing from the transaction")]
+    MissingContributorSignature,
 
     #[msg("Song ID exceeds maximum length of 36 characters")]
     SongIdTooLong,
@@ -37,7 +43,4 @@ pub enum ChordChainError {
 
     #[msg("Arithmetic overflow occurred")]
     ArithmeticOverflow,
-
-    #[msg("Withdrawal would reduce account below rent-exempt minimum")]
-    InsufficientRentExemptBalance,
 }
