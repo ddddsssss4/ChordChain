@@ -1,7 +1,7 @@
-import { AnyZodObject, ZodError } from "zod";
+import { ZodSchema, ZodError } from "zod";
 import { Request, Response, NextFunction } from "express";
 
-export const validate = (schema: AnyZodObject) => {
+export const validate = (schema: ZodSchema) => {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
             await schema.parseAsync({
@@ -15,7 +15,7 @@ export const validate = (schema: AnyZodObject) => {
                 return res.status(400).json({
                     status: "error",
                     message: "Validation Error",
-                    errors: error.errors,
+                    errors: error,
                 });
             }
             next(error);
