@@ -31,7 +31,7 @@ function loadIDL(): any {
   );
 }
 
-function findPlatformPDA(): [PublicKey, number] {
+function findPlatformPDA() {
   return PublicKey.findProgramAddressSync(
     [Buffer.from("platform")],
     PROGRAM_ID

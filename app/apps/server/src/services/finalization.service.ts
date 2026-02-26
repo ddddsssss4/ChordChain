@@ -68,9 +68,6 @@ export class FinalizationService {
             }
 
             // --- 3. Validate splits ---
-            if (song.splits.length === 0) {
-                throw new Error("Song has no splits defined. Add splits before finalizing.");
-            }
 
             for (const split of song.splits) {
                 if (!split.user.walletAddress) {
