@@ -319,7 +319,11 @@ export default function SongPage() {
   // ── Contribution ──
   async function handleAddContribution(e: React.FormEvent) {
     e.preventDefault();
-    if (!wallet || contribSaving) return;
+    if (contribSaving) return;
+    if (!wallet) {
+      setContribError("Please connect your wallet to contribute.");
+      return;
+    }
     setContribSaving(true);
     setContribError("");
     try {
@@ -608,7 +612,7 @@ export default function SongPage() {
                   {song.price} SOL
                 </span>
               )}
-              {song.status === "FINALIZED" && (
+              {song.status === "FINALIZED" && !isOwner && (
                 <div
                   style={{
                     display: "flex",
@@ -977,7 +981,7 @@ export default function SongPage() {
                 }}
               >
                 <h2 style={sectionTitle}>Contributors</h2>
-                {!isOwner && wallet && song.status !== "FINALIZED" && (
+                {!isOwner && song.status !== "FINALIZED" && (
                   <button
                     className="btn btn-ghost"
                     style={{ fontSize: "0.78rem", padding: "5px 14px" }}
@@ -1078,11 +1082,9 @@ export default function SongPage() {
                           width: 36,
                           height: 36,
                           borderRadius: "50%",
-                          background: `linear-gradient(135deg, hsl(${
-                            c.contributorId.charCodeAt(0) % 360
-                          },70%,40%), hsl(${
-                            (c.contributorId.charCodeAt(0) + 80) % 360
-                          },80%,60%))`,
+                          background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360
+                            },70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360
+                            },80%,60%))`,
                           flexShrink: 0,
                           display: "flex",
                           alignItems: "center",
@@ -1299,11 +1301,9 @@ export default function SongPage() {
                         width: 36,
                         height: 36,
                         borderRadius: "50%",
-                        background: `linear-gradient(135deg, hsl(${
-                          c.author.id.charCodeAt(0) % 360
-                        },70%,40%), hsl(${
-                          (c.author.id.charCodeAt(0) + 80) % 360
-                        },80%,60%))`,
+                        background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360
+                          },70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360
+                          },80%,60%))`,
                         flexShrink: 0,
                         display: "flex",
                         alignItems: "center",
