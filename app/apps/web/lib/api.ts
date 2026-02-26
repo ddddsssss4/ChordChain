@@ -40,7 +40,7 @@ export const Songs = {
     },
     get: (songId: string) =>
         request<{ status: string; data: any }>(`/songs/${songId}`),
-    create: (body: { title: string; description?: string; ownerId: string }) =>
+    create: (body: { title: string; description?: string; price?: number; ownerId: string }) =>
         request<{ status: string; data: any }>("/songs", {
             method: "POST",
             body: JSON.stringify(body),
@@ -59,19 +59,21 @@ export const Songs = {
             contributorId: string;
             role: "PRODUCER" | "VOCALIST" | "LYRICIST" | "ENGINEER" | "OTHER";
             content?: string;
+            requestedShares?: number;
         }
     ) =>
         request<{ status: string; data: any }>(`/songs/${songId}/contributions`, {
             method: "POST",
             body: JSON.stringify(body),
         }),
-    updateSplits: (
+    reviewContribution: (
         songId: string,
-        splits: { userId: string; shares: number }[]
+        contributionId: string,
+        body: { status: "ACCEPTED" | "REJECTED"; reviewNotes?: string }
     ) =>
-        request<{ status: string; data: any }>(`/songs/${songId}/splits`, {
-            method: "POST",
-            body: JSON.stringify({ splits }),
+        request<{ status: string; data: any }>(`/songs/${songId}/contributions/${contributionId}/status`, {
+            method: "PUT",
+            body: JSON.stringify(body),
         }),
 };
 

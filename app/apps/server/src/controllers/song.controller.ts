@@ -9,8 +9,8 @@ export class SongController {
     }
 
     async createSong(req: Request, res: Response) {
-        const { title, description, ownerId } = req.body;
-        const song = await songService.createSong({ title, description, ownerId });
+        const { title, description, price, ownerId } = req.body;
+        const song = await songService.createSong({ title, description, price, ownerId });
         return res.status(201).json({ status: "success", data: song });
     }
 
@@ -41,30 +41,23 @@ export class SongController {
 
     async addContribution(req: Request, res: Response) {
         const { songId } = req.params;
-        const { contributorId, role, content } = req.body;
+        const { contributorId, role, content, requestedShares } = req.body;
 
         try {
-            const contribution = await songService.addContribution(songId as string, { contributorId, role, content });
+            const contribution = await songService.addContribution(songId as string, { contributorId, role, content, requestedShares });
             return res.status(201).json({ status: "success", data: contribution });
         } catch (err: any) {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
 
-    async updateSplits(req: Request, res: Response) {
-        const { songId } = req.params;
-        const { splits } = req.body;
-
-        // Inside a complete app, we'd ensure ONLY the owner can dispatch this 
-        // And potentially enforce that the contributors array must reflect split users (or inverse)
+    async reviewContribution(req: Request, res: Response) {
+        const { songId, contributionId } = req.params;
+        const { status, reviewNotes } = req.body;
 
         try {
-            const dbResponse = await songService.updateSplits(songId as string, splits);
-            return res.status(200).json({
-                status: "success",
-                message: "Splits updated successfully",
-                data: dbResponse
-            });
+            const contribution = await songService.reviewContribution(songId as string, contributionId as string, { status, reviewNotes });
+            return res.status(200).json({ status: "success", message: "Contribution updated", data: contribution });
         } catch (err: any) {
             return res.status(400).json({ status: "error", message: err.message });
         }

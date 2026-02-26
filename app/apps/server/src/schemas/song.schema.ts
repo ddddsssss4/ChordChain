@@ -4,6 +4,7 @@ export const createSongSchema = z.object({
     body: z.object({
         title: z.string().min(1, "Title is required").max(100),
         description: z.string().max(500).optional(),
+        price: z.number().min(0, "Price cannot be negative").optional(),
         ownerId: z.string().min(1, "Owner ID is required"), // Intended to be extracted from Auth middleware later
     }),
 });
@@ -27,9 +28,21 @@ export const addContributionSchema = z.object({
         contributorId: z.string().min(1, "Contributor ID (wallet) is required"),
         role: z.enum(["PRODUCER", "VOCALIST", "LYRICIST", "ENGINEER", "OTHER"]),
         content: z.string().max(250).optional(),
+        requestedShares: z.number().int().min(1).max(10000).optional(),
     }),
     params: z.object({
         songId: z.string(),
+    }),
+});
+
+export const reviewContributionSchema = z.object({
+    body: z.object({
+        status: z.enum(["ACCEPTED", "REJECTED"]),
+        reviewNotes: z.string().optional(), // In case we want to add a note later
+    }),
+    params: z.object({
+        songId: z.string(),
+        contributionId: z.string(),
     }),
 });
 

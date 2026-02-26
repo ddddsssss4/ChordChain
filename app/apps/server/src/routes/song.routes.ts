@@ -5,7 +5,7 @@ import {
     createSongSchema,
     addRevisionSchema,
     addContributionSchema,
-    updateSplitsSchema,
+    reviewContributionSchema,
 } from "../schemas/song.schema";
 
 const router = Router();
@@ -33,11 +33,11 @@ router.post(
     songController.addContribution
 );
 
-// POST /api/v1/songs/:songId/splits
-router.post(
-    "/:songId/splits",
-    validate(updateSplitsSchema),
-    songController.updateSplits
+// PUT /api/v1/songs/:songId/contributions/:contributionId/status
+router.put(
+    "/:songId/contributions/:contributionId/status",
+    validate(reviewContributionSchema),
+    songController.reviewContribution
 );
 
 export default router;

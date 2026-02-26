@@ -91,14 +91,9 @@ export default function SongPage() {
     const [contribWallet, setContribWallet] = useState("");
     const [contribRole, setContribRole] = useState<(typeof ROLES)[number]>("PRODUCER");
     const [contribContent, setContribContent] = useState("");
+    const [contribShares, setContribShares] = useState("");
     const [contribSaving, setContribSaving] = useState(false);
     const [contribError, setContribError] = useState("");
-
-    // Split editor
-    const [showSplitEditor, setShowSplitEditor] = useState(false);
-    const [splitEntries, setSplitEntries] = useState<{ userId: string; shares: number }[]>([]);
-    const [splitSaving, setSplitSaving] = useState(false);
-    const [splitError, setSplitError] = useState("");
 
     // Finalization
     const [finalizing, setFinalizing] = useState(false);
@@ -245,9 +240,11 @@ export default function SongPage() {
                 contributorId: contribWallet.trim(),
                 role: contribRole,
                 content: contribContent.trim() || undefined,
+                requestedShares: contribShares.trim() ? Math.round(parseFloat(contribShares) * 100) : undefined,
             });
             setContribWallet("");
             setContribContent("");
+            setContribShares("");
             setShowContribForm(false);
             await loadSong();
         } catch (e: any) {
@@ -257,59 +254,17 @@ export default function SongPage() {
         }
     }
 
-    // ── Split Editor ──
-    function openSplitEditor() {
-        const existing = song?.splits?.length > 0
-            ? song.splits.map((s: any) => ({ userId: s.user?.walletAddress || s.userId, shares: s.shares }))
-            : wallet
-                ? [{ userId: wallet, shares: 10000 }]
-                : [];
-        setSplitEntries(existing);
-        setSplitError("");
-        setShowSplitEditor(true);
-    }
-
-    function updateSplitEntry(idx: number, field: string, value: string) {
-        setSplitEntries((prev) => {
-            const next = [...prev];
-            const current = next[idx]!;
-            if (field === "userId") next[idx] = { userId: value, shares: current.shares };
-            if (field === "shares") next[idx] = { userId: current.userId, shares: Number(value) || 0 };
-            return next;
-        });
-    }
-
-    function addSplitRow() {
-        setSplitEntries((prev) => [...prev, { userId: "", shares: 0 }]);
-    }
-
-    function removeSplitRow(idx: number) {
-        setSplitEntries((prev) => prev.filter((_, i) => i !== idx));
-    }
-
-    async function handleSaveSplits(e: React.FormEvent) {
-        e.preventDefault();
-        const total = splitEntries.reduce((sum, s) => sum + s.shares, 0);
-        if (total !== 10000) {
-            setSplitError(`Total must equal 10000 (100%). Current: ${total}`);
-            return;
-        }
-        if (splitEntries.some((s) => !s.userId.trim())) {
-            setSplitError("All user IDs are required.");
-            return;
-        }
-        setSplitSaving(true);
-        setSplitError("");
+    async function handleReviewContribution(contributionId: string, status: "ACCEPTED" | "REJECTED") {
+        if (!confirm(`Are you sure you want to ${status.toLowerCase()} this contribution?`)) return;
         try {
-            await Songs.updateSplits(songId, splitEntries);
-            setShowSplitEditor(false);
+            await Songs.reviewContribution(songId, contributionId, { status });
             await loadSong();
         } catch (e: any) {
-            setSplitError(e.message);
-        } finally {
-            setSplitSaving(false);
+            alert(e.message);
         }
     }
+
+
 
     // ── Finalization ──
     async function handleFinalize() {
@@ -428,6 +383,11 @@ export default function SongPage() {
                             <span style={{ ...statusStyle, padding: "4px 12px", borderRadius: 100, fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>
                                 {song.status.replace("_", " ")}
                             </span>
+                            {song.price != null && (
+                                <span style={{ background: "rgba(16,185,129,0.15)", color: "#10b981", padding: "4px 12px", borderRadius: 100, fontSize: "0.85rem", fontWeight: 700 }}>
+                                    {song.price} USDC
+                                </span>
+                            )}
                             {/* Like button */}
                             <button
                                 onClick={toggleLike}
@@ -463,17 +423,12 @@ export default function SongPage() {
                         <div className="glass" style={{ padding: 28 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                                 <h2 style={sectionTitle}>Royalty Splits</h2>
-                                {isOwner && song.status === "DRAFT" && (
-                                    <button className="btn btn-ghost" style={{ fontSize: "0.78rem", padding: "5px 14px" }} onClick={openSplitEditor}>
-                                        ✏️ Edit
-                                    </button>
-                                )}
                             </div>
                             {song.splits?.length > 0 ? (
                                 <SharesBar splits={song.splits} />
                             ) : (
                                 <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-                                    No splits defined yet.{isOwner ? " Click Edit to set them up." : ""}
+                                    No splits defined yet. Accept contributions to set up splits.
                                 </p>
                             )}
                         </div>
@@ -524,60 +479,7 @@ export default function SongPage() {
                         </div>
                     </div>
 
-                    {/* Split Editor Modal */}
-                    {showSplitEditor && (
-                        <div className="glass" style={{ padding: "28px 32px", marginBottom: 28 }}>
-                            <form onSubmit={handleSaveSplits}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                                    <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.05rem" }}>Edit Splits</h3>
-                                    <button type="button" className="btn btn-ghost" style={{ fontSize: "0.78rem", padding: "5px 14px" }} onClick={() => setShowSplitEditor(false)}>
-                                        Close
-                                    </button>
-                                </div>
-                                <p style={{ color: "var(--muted)", fontSize: "0.82rem", marginBottom: 16 }}>
-                                    Shares must total 10,000 (100% in basis points). E.g. 5000 = 50%.
-                                </p>
-                                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
-                                    {splitEntries.map((entry, idx) => (
-                                        <div key={idx} style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                                            <input
-                                                type="text"
-                                                placeholder="Wallet address"
-                                                value={entry.userId}
-                                                onChange={(e) => updateSplitEntry(idx, "userId", e.target.value)}
-                                                style={{ ...inputStyle, flex: 2 }}
-                                            />
-                                            <input
-                                                type="number"
-                                                placeholder="Shares"
-                                                value={entry.shares || ""}
-                                                onChange={(e) => updateSplitEntry(idx, "shares", e.target.value)}
-                                                style={{ ...inputStyle, flex: 1, maxWidth: 120 }}
-                                            />
-                                            <span style={{ fontSize: "0.8rem", color: "var(--muted)", minWidth: 40 }}>
-                                                {(entry.shares / 100).toFixed(0)}%
-                                            </span>
-                                            <button type="button" onClick={() => removeSplitRow(idx)} style={{ background: "none", border: "none", color: "#f87171", cursor: "pointer", fontSize: "1.1rem" }}>
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                                <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
-                                    <button type="button" className="btn btn-ghost" style={{ fontSize: "0.82rem" }} onClick={addSplitRow}>
-                                        + Add Contributor
-                                    </button>
-                                    <span style={{ fontSize: "0.82rem", color: "var(--muted)", alignSelf: "center", marginLeft: "auto" }}>
-                                        Total: {splitEntries.reduce((s, e) => s + e.shares, 0)} / 10000
-                                    </span>
-                                </div>
-                                {splitError && <p style={{ color: "#f87171", fontSize: "0.82rem", marginBottom: 10 }}>{splitError}</p>}
-                                <button type="submit" className="btn btn-primary" disabled={splitSaving}>
-                                    {splitSaving ? "Saving…" : "Save Splits"}
-                                </button>
-                            </form>
-                        </div>
-                    )}
+
 
                     {/* Revisions & Contributions side-by-side */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginBottom: 28 }}>
@@ -674,6 +576,10 @@ export default function SongPage() {
                                         <label style={labelStyle}>Notes</label>
                                         <input type="text" value={contribContent} onChange={(e) => setContribContent(e.target.value)} placeholder="What did they work on?" style={inputStyle} />
                                     </div>
+                                    <div>
+                                        <label style={labelStyle}>Requested Split (%, Optional)</label>
+                                        <input type="number" min="0" max="100" value={contribShares} onChange={(e) => setContribShares(e.target.value)} placeholder="e.g. 10 for 10%" style={inputStyle} />
+                                    </div>
                                     {contribError && <p style={{ color: "#f87171", fontSize: "0.82rem" }}>{contribError}</p>}
                                     <button type="submit" className="btn btn-primary" style={{ alignSelf: "flex-end" }} disabled={contribSaving}>
                                         {contribSaving ? "Saving…" : "Add Contributor"}
@@ -700,12 +606,26 @@ export default function SongPage() {
                                             >
                                                 <Music size={18} strokeWidth={1.5} />
                                             </div>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ fontWeight: 600, fontSize: "0.85rem" }}>
+                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div style={{ fontWeight: 600, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                                     {c.contributorId.slice(0, 6)}…{c.contributorId.slice(-4)}
+                                                    {c.requestedShares != null && (
+                                                        <span style={{ color: "#a855f7", fontSize: "0.75rem", fontWeight: 700 }}>
+                                                            {(c.requestedShares / 100).toFixed(0)}%
+                                                        </span>
+                                                    )}
+                                                    <span style={{ fontSize: "0.65rem", padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>
+                                                        {c.status}
+                                                    </span>
                                                 </div>
                                                 <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
                                             </div>
+                                            {isOwner && c.status === "PENDING" && (
+                                                <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                                                    <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
+                                                    <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
+                                                </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>

@@ -13,12 +13,13 @@ export class SongService {
         });
     }
 
-    async createSong(data: { title: string; description?: string; ownerId: string }) {
+    async createSong(data: { title: string; description?: string; price?: number; ownerId: string }) {
 
         return prisma.song.create({
             data: {
                 title: data.title,
                 description: data.description,
+                price: data.price,
                 owner: {
                     connectOrCreate: {
                         where: { walletAddress: data.ownerId },
@@ -63,7 +64,7 @@ export class SongService {
 
     async addContribution(
         songId: string,
-        data: { contributorId: string; role: RoleType; content?: string }
+        data: { contributorId: string; role: RoleType; content?: string; requestedShares?: number }
     ) {
         const song = await prisma.song.findUnique({ where: { id: songId } });
         if (!song) throw new Error("Song not found");
@@ -80,38 +81,68 @@ export class SongService {
                 },
                 role: data.role,
                 content: data.content,
+                requestedShares: data.requestedShares,
+                status: "PENDING",
             },
         });
     }
 
-    async updateSplits(songId: string, splitsData: { userId: string; shares: number }[]) {
-        // Ensure atomicity: the song check and split deletion/creation happen safely.
+    async reviewContribution(songId: string, contributionId: string, data: { status: "ACCEPTED" | "REJECTED"; reviewNotes?: string }) {
         return prisma.$transaction(async (tx) => {
             const song = await tx.song.findUnique({ where: { id: songId } });
             if (!song) throw new Error("Song not found");
-            if (song.status !== SongStatus.DRAFT) throw new Error("Cannot modify splits of a locked song");
+            if (song.status !== SongStatus.DRAFT) throw new Error("Cannot review contributions of a locked song");
 
-            // Erase previous splits
-            await tx.split.deleteMany({ where: { songId } });
+            const contrib = await tx.contribution.findUnique({ where: { id: contributionId, songId } });
+            if (!contrib) throw new Error("Contribution not found");
 
-            // Ensure all users exist and get their internal IDs
-            const splitsWithInternalIds = await Promise.all(splitsData.map(async (split) => {
-                const user = await tx.user.upsert({
-                    where: { walletAddress: split.userId },
-                    update: {},
-                    create: { walletAddress: split.userId }
-                });
-                return {
-                    songId,
-                    userId: user.id,
-                    shares: split.shares,
-                };
-            }));
-
-            // Create new splits atomically
-            return tx.split.createMany({
-                data: splitsWithInternalIds,
+            const updatedContrib = await tx.contribution.update({
+                where: { id: contributionId },
+                data: { status: data.status, content: data.reviewNotes ? `${contrib.content || ""} [Owner Note: ${data.reviewNotes}]` : contrib.content },
             });
+
+            // If accepted, recreate splits immediately based on all ACCEPTED contributions
+            if (data.status === "ACCEPTED") {
+                const allAccepted = await tx.contribution.findMany({
+                    where: { songId, status: "ACCEPTED" }
+                });
+
+                // Clear old splits
+                await tx.split.deleteMany({ where: { songId } });
+
+                let totalContributorShares = 0;
+                const newSplits = [];
+
+                for (const acc of allAccepted) {
+                    const shares = acc.requestedShares || 0;
+                    totalContributorShares += shares;
+                    newSplits.push({ songId, userId: acc.contributorId, shares });
+                }
+
+                const ownerShares = 10000 - totalContributorShares;
+                if (ownerShares < 0) {
+                    throw new Error("Total requested shares exceed 100% (10000 basis points). Cannot accept.");
+                }
+
+                // Add Owner Split
+                newSplits.push({ songId, userId: song.ownerId, shares: ownerShares });
+
+                // Deduplicate splits by user (a user might have multiple accepted contributions)
+                const splitMap = new Map<string, number>();
+                for (const s of newSplits) {
+                    splitMap.set(s.userId, (splitMap.get(s.userId) || 0) + s.shares);
+                }
+
+                const finalSplits = Array.from(splitMap.entries()).map(([userId, shares]) => ({
+                    songId,
+                    userId,
+                    shares,
+                }));
+
+                await tx.split.createMany({ data: finalSplits });
+            }
+
+            return updatedContrib;
         });
     }
 }

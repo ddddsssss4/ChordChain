@@ -47,6 +47,7 @@ export default function DashboardPage() {
     const [showForm, setShowForm] = useState(false);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [price, setPrice] = useState("");
     const [creating, setCreating] = useState(false);
     const [formError, setFormError] = useState("");
 
@@ -88,10 +89,12 @@ export default function DashboardPage() {
             const res = await Songs.create({
                 title: title.trim(),
                 description: description.trim() || undefined,
+                price: price.trim() ? parseFloat(price) : undefined,
                 ownerId: wallet,
             });
             setTitle("");
             setDescription("");
+            setPrice("");
             setShowForm(false);
             router.push(`/songs/${res.data.id}`);
         } catch (e: any) {
@@ -290,6 +293,29 @@ export default function DashboardPage() {
                                         fontSize: "0.9rem",
                                         outline: "none",
                                         resize: "vertical",
+                                    }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                    Price (USDC)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={price}
+                                    onChange={(e) => setPrice(e.target.value)}
+                                    placeholder="e.g. 15.00"
+                                    style={{
+                                        width: "100%",
+                                        background: "var(--surface)",
+                                        border: "1px solid var(--border)",
+                                        borderRadius: 10,
+                                        padding: "10px 14px",
+                                        color: "var(--text)",
+                                        fontSize: "0.95rem",
+                                        outline: "none",
                                     }}
                                 />
                             </div>

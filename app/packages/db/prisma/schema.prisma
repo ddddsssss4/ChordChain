@@ -25,6 +25,12 @@ enum RoleType {
   OTHER
 }
 
+enum ContribStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
 model User {
   id            String   @id @default(cuid())
   walletAddress String   @unique 
@@ -46,6 +52,7 @@ model Song {
   id            String     @id @default(cuid())
   title         String
   description   String?
+  price         Float?     // Price in USDC
   status        SongStatus @default(DRAFT)
   
   ownerId       String
@@ -88,10 +95,12 @@ model Contribution {
   contributorId String
   contributor   User     @relation(fields: [contributorId], references: [id])
 
-  role          RoleType
-  content       String?
+  role            RoleType
+  content         String?
+  requestedShares Int?         // Basis points requested by contributor (e.g., 1000 = 10%)
+  status          ContribStatus @default(PENDING)
   
-  createdAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
 
   @@index([songId])
   @@index([contributorId])
