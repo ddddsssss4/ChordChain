@@ -1,15 +1,9 @@
-import { SocialFi } from "socialfi";
-
 const TAPESTRY_BASE = "https://api.usetapestry.dev/api/v1";
 const API_KEY = (): string => {
     const key = process.env.TAPESTRY_API_KEY;
     if (!key) throw new Error("TAPESTRY_API_KEY env var is not set");
     return key;
 };
-
-function client(): SocialFi {
-    return new SocialFi({ baseURL: TAPESTRY_BASE + "/", apiKey: API_KEY() });
-}
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
 
@@ -84,21 +78,28 @@ export async function tapestryUpdateProfile(params: {
     bio?: string;
     imageUrl?: string;
 }) {
-    const c = client();
-    return c.profiles.updateProfile(
-        { apiKey: API_KEY(), profileId: params.profileId },
+    const res = await fetch(
+        `${TAPESTRY_BASE}/profiles/${params.profileId}?apiKey=${API_KEY()}`,
         {
-            username: params.username,
-            bio: params.bio,
-            ...(params.imageUrl
-                ? {
-                    customProperties: [
-                        { key: "profileImage", value: params.imageUrl },
-                    ],
-                }
-                : {}),
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                username: params.username,
+                bio: params.bio,
+                ...(params.imageUrl
+                    ? {
+                        customProperties: [
+                            { key: "profileImage", value: params.imageUrl },
+                        ],
+                    }
+                    : {}),
+            }),
         }
     );
+    if (!res.ok) throw new Error("Failed to update profile");
+    return res.json();
 }
 
 // ─── Followers / Following ────────────────────────────────────────────────────
@@ -129,32 +130,36 @@ export async function tapestryGetFollowing(profileId: string, limit = 20, offset
  * Follow a user.
  */
 export async function tapestryFollow(followerWallet: string, followedWallet: string) {
-    const c = client();
-    return c.follows.followCreate(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/followers?apiKey=${API_KEY()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
             followerWalletAddress: followerWallet,
             followedWalletAddress: followedWallet,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
-        }
-    );
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to follow");
+    return res.json();
 }
 
 /**
  * Unfollow a user.
  */
 export async function tapestryUnfollow(followerWallet: string, followedWallet: string) {
-    const c = client();
-    return c.follows.followDelete(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/followers?apiKey=${API_KEY()}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
             followerWalletAddress: followerWallet,
             followedWalletAddress: followedWallet,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
-        }
-    );
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to unfollow");
+    return res.json();
 }
 
 // ─── Likes ────────────────────────────────────────────────────────────────────
@@ -163,32 +168,36 @@ export async function tapestryUnfollow(followerWallet: string, followedWallet: s
  * Like a song (contentId = our song's DB id).
  */
 export async function tapestryLikeSong(profileId: string, songId: string) {
-    const c = client();
-    return c.likes.createLike(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/likes?apiKey=${API_KEY()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
             profileId,
             contentId: `chordchain:song:${songId}`,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
-        }
-    );
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to like song");
+    return res.json();
 }
 
 /**
  * Unlike a song.
  */
 export async function tapestryUnlikeSong(profileId: string, songId: string) {
-    const c = client();
-    return c.likes.deleteLike(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/likes?apiKey=${API_KEY()}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
             profileId,
             contentId: `chordchain:song:${songId}`,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
-        }
-    );
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to unlike song");
+    return res.json();
 }
 
 /**
@@ -211,17 +220,19 @@ export async function tapestryGetLikes(songId: string, limit = 20, offset = 0) {
  * songId    = our DB song id, used as contentId
  */
 export async function tapestryAddComment(profileId: string, songId: string, text: string) {
-    const c = client();
-    return c.comments.createComment(
-        { apiKey: API_KEY() },
-        {
+    const res = await fetch(`${TAPESTRY_BASE}/comments?apiKey=${API_KEY()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
             profileId,
             contentId: `chordchain:song:${songId}`,
             text,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
-        }
-    );
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to add comment");
+    return res.json();
 }
 
 /**
@@ -240,6 +251,9 @@ export async function tapestryGetComments(songId: string, limit = 30, offset = 0
  * Delete a comment by its Tapestry comment ID.
  */
 export async function tapestryDeleteComment(commentId: string) {
-    const c = client();
-    return c.comments.deleteComment({ apiKey: API_KEY(), commentId });
+    const res = await fetch(`${TAPESTRY_BASE}/comments/${commentId}?apiKey=${API_KEY()}`, {
+        method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete comment");
+    return res.json();
 }

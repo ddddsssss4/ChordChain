@@ -9,11 +9,11 @@ export const errorHandler = (
     next: NextFunction
 ) => {
     if (err instanceof ZodError) {
-        logger.warn({ err: err.errors }, "Validation error");
+        logger.warn({ err: err }, "Validation error");
         return res.status(400).json({
             status: "error",
             message: "Validation Error",
-            errors: err.errors,
+            errors: err,
         });
     }
 
