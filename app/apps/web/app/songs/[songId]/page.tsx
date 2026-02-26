@@ -279,7 +279,7 @@ export default function SongPage() {
         try {
             // Step 1: Build the unsigned TX
             const prepRes = await Finalization.prepare(songId);
-            const txBase64 = prepRes.data?.transaction;
+            const txBase64 = prepRes.data?.transactionBase64 || prepRes.data?.transaction;
 
             if (!txBase64) {
                 setFinalizeError("No transaction returned from server.");
@@ -301,7 +301,8 @@ export default function SongPage() {
 
             // Get provider and sign/send
             const provider = await solanaWallet.getSolanaProvider();
-            const { signature } = await provider.signAndSendTransaction(transaction);
+            const txResult: any = await provider.signAndSendTransaction(transaction);
+            const signature = typeof txResult === "string" ? txResult : txResult.signature;
 
             // Step 3: Confirm with backend
             await Finalization.confirm(songId, signature);
