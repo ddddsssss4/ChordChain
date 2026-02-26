@@ -48,7 +48,7 @@ pub struct BuySong<'info> {
 /// 2. Iterates over remaining_accounts to payout contributors based on fixed_cut
 /// 3. Pays platform fee
 /// 4. Remainder goes to song owner
-pub fn handle_buy_song(ctx: Context<BuySong>) -> Result<()> {
+pub fn handle_buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -> Result<()> {
     let platform = &mut ctx.accounts.platform_state;
     let song = &mut ctx.accounts.song_state;
     let price = song.price;

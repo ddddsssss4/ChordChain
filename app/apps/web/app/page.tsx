@@ -3,7 +3,7 @@
 import { Navbar } from "../components/Navbar";
 import { SongCard } from "../components/SongCard";
 import Link from "next/link";
-import { Music, Lock, Coins, Sparkles, Check, ShieldCheck, Users, Globe, Fingerprint } from "lucide-react";
+import { Sparkles, Check, ShieldCheck, Users, Globe, Fingerprint } from "lucide-react";
 
 // Mock songs for the landing discover preview
 const FEATURED_SONGS = [
@@ -38,22 +38,22 @@ const FEATURED_SONGS = [
 
 const FEATURES = [
     {
-        icon: Music,
         title: "Collaborate",
         desc: "Invite co-writers and producers. Track every revision, every contribution — all attributed on-chain.",
-        accent: "#7c3aed",
+        accent: "#a855f7",
+        bgImg: "/feature_collaborate.png",
     },
     {
-        icon: Lock,
         title: "Finalize On-Chain",
         desc: "Lock immutable royalty splits to Solana. Your Privy wallet signs — no server holds your keys.",
-        accent: "#c026d3",
+        accent: "#f472b6",
+        bgImg: "/feature_finalize.png",
     },
     {
-        icon: Coins,
         title: "Earn Forever",
         desc: "Fans pay directly to the song. Revenue flows automatically to every contributor's wallet.",
         accent: "#facc15",
+        bgImg: "/feature_earn.png",
     },
 ];
 
@@ -193,38 +193,69 @@ export default function LandingPage() {
                     {FEATURES.map((f, i) => (
                         <div
                             key={i}
-                            className="glass"
-                            style={{ padding: "36px 32px" }}
+                            style={{
+                                position: "relative",
+                                height: 320,
+                                borderRadius: 12,
+                                overflow: "hidden",
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "flex-end",
+                                padding: "28px",
+                                border: "3px solid #1e293b",
+                                boxShadow: "0 12px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1)",
+                                backgroundImage: `url(${f.bgImg})`,
+                                backgroundSize: "cover",
+                                backgroundPosition: "center",
+                                transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                                cursor: "default",
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.transform = "translateY(-4px)";
+                                e.currentTarget.style.boxShadow = "0 18px 40px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.2)";
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.transform = "none";
+                                e.currentTarget.style.boxShadow = "0 12px 30px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1)";
+                            }}
                         >
+                            {/* Dark gradient overlay at bottom for text readability */}
                             <div
                                 style={{
-                                    width: 52,
-                                    height: 52,
-                                    borderRadius: 14,
-                                    background: `${f.accent}22`,
-                                    border: `1px solid ${f.accent}44`,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    fontSize: "1.6rem",
-                                    marginBottom: 20,
+                                    position: "absolute",
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    height: "70%",
+                                    background: "linear-gradient(to top, rgba(15,23,42,0.98) 10%, rgba(15,23,42,0.5) 60%, transparent)",
+                                    pointerEvents: "none"
                                 }}
-                            >
-                                <f.icon size={24} color={f.accent} strokeWidth={1.8} />
+                            />
+
+                            <div style={{ position: "relative", zIndex: 10 }}>
+                                <h3
+                                    style={{
+                                        fontFamily: "var(--font-display)",
+                                        fontSize: "1.45rem",
+                                        fontWeight: 900,
+                                        letterSpacing: "-0.02em",
+                                        marginBottom: 10,
+                                        color: f.accent,
+                                        textShadow: "2px 2px 0px rgba(0,0,0,0.9)",
+                                    }}
+                                >
+                                    {String(i + 1).padStart(2, "0")} · {f.title}
+                                </h3>
+                                <p style={{
+                                    color: "rgba(255,255,255,0.95)",
+                                    lineHeight: 1.55,
+                                    fontSize: "0.95rem",
+                                    fontWeight: 500,
+                                    textShadow: "1px 1px 3px rgba(0,0,0,0.9)"
+                                }}>
+                                    {f.desc}
+                                </p>
                             </div>
-                            <h3
-                                style={{
-                                    fontFamily: "var(--font-display)",
-                                    fontSize: "1.2rem",
-                                    marginBottom: 12,
-                                    color: f.accent,
-                                }}
-                            >
-                                {String(i + 1).padStart(2, "0")} · {f.title}
-                            </h3>
-                            <p style={{ color: "rgba(255,255,255,0.5)", lineHeight: 1.65, fontSize: "0.9rem" }}>
-                                {f.desc}
-                            </p>
                         </div>
                     ))}
                 </div>

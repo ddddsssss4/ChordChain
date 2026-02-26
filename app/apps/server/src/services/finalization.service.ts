@@ -80,10 +80,10 @@ export class FinalizationService {
                 }
             }
 
-            const totalShares = song.splits.reduce((sum, s) => sum + s.shares, 0);
-            if (totalShares !== 10000) {
+            const totalCut = song.splits.reduce((sum, s) => sum + s.fixedCut, 0);
+            if (song.price && totalCut > song.price) {
                 throw new Error(
-                    `Splits must sum to exactly 10000 basis points (current: ${totalShares})`
+                    `Splits fixed cuts exceed the song price (current cuts: ${totalCut}, price: ${song.price})`
                 );
             }
 
@@ -105,7 +105,7 @@ export class FinalizationService {
                 })),
                 splits: song.splits.map((s) => ({
                     wallet: s.user.walletAddress,
-                    shares: s.shares,
+                    fixedCut: s.fixedCut,
                 })),
                 finalizedAt: new Date().toISOString(),
             };
@@ -114,14 +114,20 @@ export class FinalizationService {
                 .update(JSON.stringify(metadataSnapshot))
                 .digest("hex");
 
+            if (song.price == null) {
+                throw new Error("Cannot finalize a song without a price set. Please set the song price first.");
+            }
+
             // --- 5. Build the unsigned Solana transaction ---
             const transactionBase64 = await this.buildFinalizeTx(
                 song.id,
                 metadataHash,
                 song.owner.walletAddress,
+                song.price,
+                song.ownerRoyalty || 0,
                 song.splits.map((s) => ({
                     wallet: s.user.walletAddress!,
-                    shares: s.shares,
+                    fixedCut: s.fixedCut,
                 }))
             );
 
@@ -151,7 +157,9 @@ export class FinalizationService {
         songId: string,
         metadataHash: string,
         ownerWallet: string,
-        splits: { wallet: string; shares: number }[]
+        priceSol: number,
+        ownerRoyalty: number,
+        splits: { wallet: string; fixedCut: number }[]
     ): Promise<string> {
         const rpcUrl = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
         const connection = new Connection(rpcUrl, "confirmed");
@@ -170,19 +178,29 @@ export class FinalizationService {
         const program = new Program(idl, provider);
         const [songPDA] = findSongPDA(songId);
 
+        // Convert SOL to lamports
+        const priceLamports = new BN(Math.floor(priceSol * 1_000_000_000));
+
         // Build the instruction using the Anchor methods namespace
         const splitInputs = splits.map((s) => ({
             wallet: new PublicKey(s.wallet),
-            shares: s.shares,
+            fixedCut: new BN(Math.floor(s.fixedCut * 1_000_000_000)),
+        }));
+
+        const remainingAccounts = splits.map(s => ({
+            pubkey: new PublicKey(s.wallet),
+            isSigner: true,
+            isWritable: false,
         }));
 
         const tx: Transaction = await (program.methods as any)
-            .finalizeSong(songId, metadataHash, splitInputs)
+            .finalizeSong(songId, metadataHash, priceLamports, ownerRoyalty, splitInputs)
             .accounts({
                 songState: songPDA,
                 owner: ownerPubkey,
                 systemProgram: SystemProgram.programId,
             })
+            .remainingAccounts(remainingAccounts)
             .transaction();
 
         // Attach a recent blockhash (required for serialization)
@@ -216,6 +234,83 @@ export class FinalizationService {
                 onChainTxId: txSignature,
             },
         });
+    }
+
+    /**
+     * Prepares an unsigned `buy_song` Solana transaction.
+     * Uses platform treasury fallback if not provided. Returns base64 string.
+     */
+    async prepareBuyPayload(songId: string, buyerWallet: string) {
+        const song = await prisma.song.findUnique({
+            where: { id: songId },
+            include: { splits: { include: { user: true } }, owner: true },
+        });
+
+        if (!song || song.status !== SongStatus.FINALIZED) {
+            throw new Error(`Song is not finalized or not found (current: ${song?.status || 'none'})`);
+        }
+
+        const rpcUrl = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+        const connection = new Connection(rpcUrl, "confirmed");
+
+        const idl = loadIDL();
+        const buyerPubkey = new PublicKey(buyerWallet);
+        const ownerPubkey = new PublicKey(song.owner.walletAddress!);
+
+        // Dummy provider
+        const provider = new AnchorProvider(connection, {
+            publicKey: buyerPubkey,
+            signTransaction: async (tx) => tx,
+            signAllTransactions: async (txs) => txs,
+        }, { commitment: "confirmed" });
+
+        const program = new Program(idl, provider);
+        const [songPDA] = findSongPDA(songId);
+        const [platformPDA] = findPlatformPDA();
+
+        // The platform maintains an admin & treasury. We must fetch the platform account.
+        // If it doesn't exist, we fallback to buyerWallet just so it compiles, but on-chain it will fail if platform doesn't exist.
+        // To be safe, wait to see if we can read it.
+        let treasuryPubkey = buyerPubkey;
+        try {
+            const platformState: any = await (program.account as any).platformState.fetch(platformPDA);
+            treasuryPubkey = platformState.treasury as PublicKey;
+        } catch (e) {
+            console.warn("Platform state not found, falling back to dummy treasury");
+            // use a default known admin or something if available
+        }
+
+        const remainingAccounts = song.splits.map(s => ({
+            pubkey: new PublicKey(s.user.walletAddress!),
+            isSigner: false,
+            isWritable: true, // Needs to receive SOL
+        }));
+
+        const tx: Transaction = await (program.methods as any)
+            .buySong()
+            .accounts({
+                buyer: buyerPubkey,
+                platformState: platformPDA,
+                songState: songPDA,
+                treasury: treasuryPubkey,
+                owner: ownerPubkey,
+                systemProgram: SystemProgram.programId,
+            })
+            .remainingAccounts(remainingAccounts)
+            .transaction();
+
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = buyerPubkey;
+
+        const serialized = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
+
+        return {
+            transactionBase64: serialized.toString("base64"),
+            songId: song.id,
+            price: song.price,
+            buyerWallet,
+        };
     }
 }
 

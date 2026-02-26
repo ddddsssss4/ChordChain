@@ -24,14 +24,17 @@ const SPLIT_COLORS = ["#7c3aed", "#c026d3", "#facc15", "#ec4899", "#06b6d4"];
 
 const ROLES = ["PRODUCER", "VOCALIST", "LYRICIST", "ENGINEER", "OTHER"] as const;
 
-function SharesBar({ splits }: { splits: { userId: string; shares: number; user?: any }[] }) {
+function SharesBar({ splits }: { splits: { userId: string; fixedCut: number; user?: any }[] }) {
+    const totalCut = splits.reduce((acc, s) => acc + s.fixedCut, 0);
     return (
         <div>
-            <div style={{ height: 10, borderRadius: 100, overflow: "hidden", display: "flex", marginBottom: 20 }}>
-                {splits.map((s, i) => (
-                    <div key={s.userId} style={{ flex: s.shares, background: SPLIT_COLORS[i % SPLIT_COLORS.length] }} />
-                ))}
-            </div>
+            {totalCut > 0 && (
+                <div style={{ height: 10, borderRadius: 100, overflow: "hidden", display: "flex", marginBottom: 20 }}>
+                    {splits.map((s, i) => (
+                        <div key={s.userId} style={{ flex: s.fixedCut, background: SPLIT_COLORS[i % SPLIT_COLORS.length] }} />
+                    ))}
+                </div>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {splits.map((s, i) => (
                     <div key={s.userId} style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -42,7 +45,7 @@ function SharesBar({ splits }: { splits: { userId: string; shares: number; user?
                             </span>
                         </div>
                         <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: SPLIT_COLORS[i % SPLIT_COLORS.length], fontSize: "1rem" }}>
-                            {(s.shares / 100).toFixed(0)}%
+                            {s.fixedCut} SOL
                         </span>
                     </div>
                 ))}
@@ -91,9 +94,13 @@ export default function SongPage() {
     const [contribWallet, setContribWallet] = useState("");
     const [contribRole, setContribRole] = useState<(typeof ROLES)[number]>("PRODUCER");
     const [contribContent, setContribContent] = useState("");
-    const [contribShares, setContribShares] = useState("");
+    const [contribCut, setContribCut] = useState("");
     const [contribSaving, setContribSaving] = useState(false);
     const [contribError, setContribError] = useState("");
+
+    // Buy Song
+    const [buying, setBuying] = useState(false);
+    const [buyError, setBuyError] = useState("");
 
     // Finalization
     const [finalizing, setFinalizing] = useState(false);
@@ -240,11 +247,11 @@ export default function SongPage() {
                 contributorId: contribWallet.trim(),
                 role: contribRole,
                 content: contribContent.trim() || undefined,
-                requestedShares: contribShares.trim() ? Math.round(parseFloat(contribShares) * 100) : undefined,
+                requestedCut: contribCut.trim() ? parseFloat(contribCut) : undefined,
             });
             setContribWallet("");
             setContribContent("");
-            setContribShares("");
+            setContribCut("");
             setShowContribForm(false);
             await loadSong();
         } catch (e: any) {
@@ -305,6 +312,47 @@ export default function SongPage() {
             setFinalizeError(e.message);
         } finally {
             setFinalizing(false);
+        }
+    }
+
+    // ── Purchase ──
+    async function handleBuy() {
+        if (!wallet) {
+            setBuyError("Please connect your wallet first.");
+            return;
+        }
+        if (buying) return;
+        setBuying(true);
+        setBuyError("");
+        try {
+            const prepRes = await Finalization.prepareBuy(songId, wallet);
+            const txBase64 = prepRes.data?.transactionBase64;
+
+            if (!txBase64) {
+                setBuyError("No transaction returned from server.");
+                return;
+            }
+
+            const solanaWallet: any = wallets.find((w: any) => w.walletClientType === "privy" && w.chainType === "solana")
+                || wallets.find((w: any) => w.chainType === "solana");
+
+            if (!solanaWallet) {
+                setBuyError("No Solana wallet connected.");
+                return;
+            }
+
+            const txBuffer = Buffer.from(txBase64, "base64");
+            const transaction = VersionedTransaction.deserialize(txBuffer);
+
+            const provider = await solanaWallet.getSolanaProvider();
+            await provider.signAndSendTransaction(transaction);
+
+            alert("Song purchased successfully!");
+            await loadSong();
+        } catch (e: any) {
+            setBuyError(e.message);
+        } finally {
+            setBuying(false);
         }
     }
 
@@ -385,8 +433,33 @@ export default function SongPage() {
                             </span>
                             {song.price != null && (
                                 <span style={{ background: "rgba(16,185,129,0.15)", color: "#10b981", padding: "4px 12px", borderRadius: 100, fontSize: "0.85rem", fontWeight: 700 }}>
-                                    {song.price} USDC
+                                    {song.price} SOL
                                 </span>
+                            )}
+                            {song.status === "FINALIZED" && (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 4, marginLeft: 10 }}>
+                                    <button
+                                        onClick={handleBuy}
+                                        disabled={buying}
+                                        style={{
+                                            background: "linear-gradient(135deg, #10b981, #34d399)",
+                                            color: "#fff",
+                                            border: "none",
+                                            padding: "8px 24px",
+                                            borderRadius: 100,
+                                            fontWeight: 700,
+                                            fontSize: "0.95rem",
+                                            cursor: buying ? "not-allowed" : "pointer",
+                                            opacity: buying ? 0.7 : 1,
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: 8,
+                                        }}
+                                    >
+                                        {buying ? "Processing..." : "Buy Song"}
+                                    </button>
+                                    {buyError && <span style={{ color: "#f87171", fontSize: "0.75rem", fontWeight: 600 }}>{buyError}</span>}
+                                </div>
                             )}
                             {/* Like button */}
                             <button
@@ -577,8 +650,8 @@ export default function SongPage() {
                                         <input type="text" value={contribContent} onChange={(e) => setContribContent(e.target.value)} placeholder="What did they work on?" style={inputStyle} />
                                     </div>
                                     <div>
-                                        <label style={labelStyle}>Requested Split (%, Optional)</label>
-                                        <input type="number" min="0" max="100" value={contribShares} onChange={(e) => setContribShares(e.target.value)} placeholder="e.g. 10 for 10%" style={inputStyle} />
+                                        <label style={labelStyle}>Requested Cut (SOL, Optional)</label>
+                                        <input type="number" min="0" step="0.01" value={contribCut} onChange={(e) => setContribCut(e.target.value)} placeholder="e.g. 0.5" style={inputStyle} />
                                     </div>
                                     {contribError && <p style={{ color: "#f87171", fontSize: "0.82rem" }}>{contribError}</p>}
                                     <button type="submit" className="btn btn-primary" style={{ alignSelf: "flex-end" }} disabled={contribSaving}>
@@ -609,9 +682,9 @@ export default function SongPage() {
                                             <div style={{ flex: 1, minWidth: 0 }}>
                                                 <div style={{ fontWeight: 600, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                                     {c.contributorId.slice(0, 6)}…{c.contributorId.slice(-4)}
-                                                    {c.requestedShares != null && (
+                                                    {c.requestedCut != null && (
                                                         <span style={{ color: "#a855f7", fontSize: "0.75rem", fontWeight: 700 }}>
-                                                            {(c.requestedShares / 100).toFixed(0)}%
+                                                            {c.requestedCut} SOL
                                                         </span>
                                                     )}
                                                     <span style={{ fontSize: "0.65rem", padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>

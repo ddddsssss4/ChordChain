@@ -59,6 +59,7 @@ model Song {
   owner         User       @relation("SongOwner", fields: [ownerId], references: [id])
 
   // On-chain state
+  ownerRoyalty  Int?       @default(0) // Basis points for secondary sales
   metadataHash  String?    @unique // IPFS CID or similar
   onChainTxId   String?    @unique // Solana transaction signature
   
@@ -97,7 +98,7 @@ model Contribution {
 
   role            RoleType
   content         String?
-  requestedShares Int?         // Basis points requested by contributor (e.g., 1000 = 10%)
+  requestedCut    Float?       // Fixed amount requested by contributor instead of shares
   status          ContribStatus @default(PENDING)
   
   createdAt       DateTime @default(now())
@@ -114,7 +115,7 @@ model Split {
   userId      String
   user        User     @relation(fields: [userId], references: [id])
 
-  shares      Int      // Basis points (10000 = 100%)
+  fixedCut    Float    // Exact amount the contributor receives per sale
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

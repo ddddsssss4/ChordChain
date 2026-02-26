@@ -59,7 +59,7 @@ export const Songs = {
             contributorId: string;
             role: "PRODUCER" | "VOCALIST" | "LYRICIST" | "ENGINEER" | "OTHER";
             content?: string;
-            requestedShares?: number;
+            requestedCut?: number;
         }
     ) =>
         request<{ status: string; data: any }>(`/songs/${songId}/contributions`, {
@@ -94,6 +94,12 @@ export const Finalization = {
                 body: JSON.stringify({ txSignature }),
             }
         ),
+    /** Build unsigned Anchor TX for buying a song */
+    prepareBuy: (songId: string, buyerWallet: string) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/buy`, {
+            method: "POST",
+            body: JSON.stringify({ buyerWallet }),
+        }),
 };
 
 // ─── Tapestry Profiles ─────────────────────────────────────────────────────────

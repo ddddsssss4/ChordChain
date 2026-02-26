@@ -41,10 +41,10 @@ export class SongController {
 
     async addContribution(req: Request, res: Response) {
         const { songId } = req.params;
-        const { contributorId, role, content, requestedShares } = req.body;
+        const { contributorId, role, content, requestedCut } = req.body;
 
         try {
-            const contribution = await songService.addContribution(songId as string, { contributorId, role, content, requestedShares });
+            const contribution = await songService.addContribution(songId as string, { contributorId, role, content, requestedCut });
             return res.status(201).json({ status: "success", data: contribution });
         } catch (err: any) {
             return res.status(400).json({ status: "error", message: err.message });

@@ -4,6 +4,7 @@ import { validate } from "../middlewares/validateRequest";
 import {
     prepareFinalizeSchema,
     confirmFinalizationSchema,
+    prepareBuySchema,
 } from "../schemas/finalization.schema";
 
 const router = Router({ mergeParams: true });
@@ -22,6 +23,14 @@ router.post(
     "/:songId/confirm-finalization",
     validate(confirmFinalizationSchema),
     finalizationController.confirmFinalization
+);
+
+// POST /api/v1/songs/:songId/buy
+// Builds unsigned Anchor TX for immediate checkout
+router.post(
+    "/:songId/buy",
+    validate(prepareBuySchema),
+    finalizationController.prepareBuy
 );
 
 export default router;

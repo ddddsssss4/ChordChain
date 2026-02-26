@@ -28,7 +28,7 @@ export const addContributionSchema = z.object({
         contributorId: z.string().min(1, "Contributor ID (wallet) is required"),
         role: z.enum(["PRODUCER", "VOCALIST", "LYRICIST", "ENGINEER", "OTHER"]),
         content: z.string().max(250).optional(),
-        requestedShares: z.number().int().min(1).max(10000).optional(),
+        requestedCut: z.number().positive().optional(),
     }),
     params: z.object({
         songId: z.string(),
@@ -51,15 +51,9 @@ export const updateSplitsSchema = z.object({
         splits: z.array(
             z.object({
                 userId: z.string().min(1, "User ID is required"),
-                shares: z.number().int().positive("Shares must be a positive integer"),
+                fixedCut: z.number().positive("Fixed cut must be a positive number"),
             })
         ).min(1, "At least one split is required"),
-    }).refine((data) => {
-        const totalShares = data.splits.reduce((sum, split) => sum + split.shares, 0);
-        return totalShares === 10000;
-    }, {
-        message: "Total split shares must exactly equal 10000 (100% in basis points)",
-        path: ["splits"],
     }),
     params: z.object({
         songId: z.string(),

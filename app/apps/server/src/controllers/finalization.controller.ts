@@ -49,6 +49,27 @@ export class FinalizationController {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
+
+    /**
+     * POST /api/v1/songs/:songId/buy
+     * 
+     * Builds unsigned Buy TX with fixed cuts and returns as base64 for frontend to sign.
+     */
+    async prepareBuy(req: Request, res: Response) {
+        const { songId } = req.params;
+        const { buyerWallet } = req.body;
+
+        try {
+            const payload = await finalizationService.prepareBuyPayload(songId as string, buyerWallet);
+            return res.status(200).json({
+                status: "success",
+                message: "Buy transaction built. Sign and broadcast with your wallet.",
+                data: payload,
+            });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
 }
 
 export const finalizationController = new FinalizationController();

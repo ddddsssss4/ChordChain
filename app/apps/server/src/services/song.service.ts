@@ -64,7 +64,7 @@ export class SongService {
 
     async addContribution(
         songId: string,
-        data: { contributorId: string; role: RoleType; content?: string; requestedShares?: number }
+        data: { contributorId: string; role: RoleType; content?: string; requestedCut?: number }
     ) {
         const song = await prisma.song.findUnique({ where: { id: songId } });
         if (!song) throw new Error("Song not found");
@@ -81,7 +81,7 @@ export class SongService {
                 },
                 role: data.role,
                 content: data.content,
-                requestedShares: data.requestedShares,
+                requestedCut: data.requestedCut,
                 status: "PENDING",
             },
         });
@@ -110,33 +110,31 @@ export class SongService {
                 // Clear old splits
                 await tx.split.deleteMany({ where: { songId } });
 
-                let totalContributorShares = 0;
+                let totalContributorCut = 0;
                 const newSplits = [];
 
                 for (const acc of allAccepted) {
-                    const shares = acc.requestedShares || 0;
-                    totalContributorShares += shares;
-                    newSplits.push({ songId, userId: acc.contributorId, shares });
+                    const cut = acc.requestedCut || 0;
+                    totalContributorCut += cut;
+                    newSplits.push({ songId, userId: acc.contributorId, fixedCut: cut });
                 }
 
-                const ownerShares = 10000 - totalContributorShares;
-                if (ownerShares < 0) {
-                    throw new Error("Total requested shares exceed 100% (10000 basis points). Cannot accept.");
+                // If song has a set price, ensure cuts don't exceed price. If not, validate during finalization.
+                if (song.price && totalContributorCut > song.price) {
+                    throw new Error("Total requested cuts exceed the current song price. Cannot accept.");
                 }
-
-                // Add Owner Split
-                newSplits.push({ songId, userId: song.ownerId, shares: ownerShares });
 
                 // Deduplicate splits by user (a user might have multiple accepted contributions)
+                // Just use the sum of their fixed cuts
                 const splitMap = new Map<string, number>();
                 for (const s of newSplits) {
-                    splitMap.set(s.userId, (splitMap.get(s.userId) || 0) + s.shares);
+                    splitMap.set(s.userId, (splitMap.get(s.userId) || 0) + s.fixedCut);
                 }
 
-                const finalSplits = Array.from(splitMap.entries()).map(([userId, shares]) => ({
+                const finalSplits = Array.from(splitMap.entries()).map(([userId, fixedCut]) => ({
                     songId,
                     userId,
-                    shares,
+                    fixedCut,
                 }));
 
                 await tx.split.createMany({ data: finalSplits });

@@ -36,7 +36,7 @@ pub mod chordchain {
     }
 
     /// Accepts SOL payment for a song, splitting between owner, platform, and contributors.
-    pub fn buy_song(ctx: Context<BuySong>) -> Result<()> {
+    pub fn buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -> Result<()> {
         handle_buy_song(ctx)
     }
 }
