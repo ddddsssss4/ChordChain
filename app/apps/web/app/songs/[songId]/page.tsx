@@ -91,7 +91,6 @@ export default function SongPage() {
 
     // Contribution form
     const [showContribForm, setShowContribForm] = useState(false);
-    const [contribWallet, setContribWallet] = useState("");
     const [contribRole, setContribRole] = useState<(typeof ROLES)[number]>("PRODUCER");
     const [contribContent, setContribContent] = useState("");
     const [contribCut, setContribCut] = useState("");
@@ -239,17 +238,16 @@ export default function SongPage() {
     // ── Contribution ──
     async function handleAddContribution(e: React.FormEvent) {
         e.preventDefault();
-        if (!contribWallet.trim() || contribSaving) return;
+        if (!wallet || contribSaving) return;
         setContribSaving(true);
         setContribError("");
         try {
             await Songs.addContribution(songId, {
-                contributorId: contribWallet.trim(),
+                contributorId: wallet,
                 role: contribRole,
                 content: contribContent.trim() || undefined,
                 requestedCut: contribCut.trim() ? parseFloat(contribCut) : undefined,
             });
-            setContribWallet("");
             setContribContent("");
             setContribCut("");
             setShowContribForm(false);
@@ -620,19 +618,15 @@ export default function SongPage() {
                         <div className="glass" style={{ padding: 28 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                                 <h2 style={sectionTitle}>Contributors</h2>
-                                {isOwner && (
+                                {!isOwner && wallet && song.status !== "FINALIZED" && (
                                     <button className="btn btn-ghost" style={{ fontSize: "0.78rem", padding: "5px 14px" }} onClick={() => setShowContribForm((v) => !v)}>
-                                        {showContribForm ? "Cancel" : "+ Add"}
+                                        {showContribForm ? "Cancel" : "+ Contribute"}
                                     </button>
                                 )}
                             </div>
 
                             {showContribForm && (
                                 <form onSubmit={handleAddContribution} style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 18, paddingBottom: 18, borderBottom: "1px solid var(--border)" }}>
-                                    <div>
-                                        <label style={labelStyle}>Contributor Wallet *</label>
-                                        <input type="text" value={contribWallet} onChange={(e) => setContribWallet(e.target.value)} placeholder="Wallet address" required style={inputStyle} />
-                                    </div>
                                     <div>
                                         <label style={labelStyle}>Role *</label>
                                         <select
