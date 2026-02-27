@@ -25,7 +25,6 @@ pub fn handle_update_song(
     ctx: Context<UpdateSong>,
     new_metadata_hash: String,
     new_price: u64,
-    new_owner_royalty: u16,
     new_contributors: Vec<SplitInput>,
 ) -> Result<()> {
     let song = &mut ctx.accounts.song_state;
@@ -35,7 +34,6 @@ pub fn handle_update_song(
 
     song.metadata_hash = new_metadata_hash;
     song.price = new_price;
-    song.owner_royalty = new_owner_royalty;
 
     song.contributors.clear();
     for split in new_contributors {

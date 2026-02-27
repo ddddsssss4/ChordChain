@@ -19,6 +19,9 @@ router.post("/", validate(createSongSchema), songController.createSong);
 // GET /api/v1/songs/:songId
 router.get("/:songId", songController.getSong);
 
+// DELETE /api/v1/songs/:songId
+router.delete("/:songId", songController.deleteSong);
+
 // POST /api/v1/songs/:songId/revisions
 router.post(
     "/:songId/revisions",

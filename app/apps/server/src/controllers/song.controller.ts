@@ -25,6 +25,16 @@ export class SongController {
         return res.status(200).json({ status: "success", data: song });
     }
 
+    async deleteSong(req: Request, res: Response) {
+        const { songId } = req.params;
+        try {
+            await songService.deleteSong(songId as string);
+            return res.status(200).json({ status: "success", message: "Song deleted" });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
+
     async addRevision(req: Request, res: Response) {
         const { songId } = req.params;
         const { versionName, lyrics, audioUrl } = req.body;

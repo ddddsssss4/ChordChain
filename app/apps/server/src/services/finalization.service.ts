@@ -58,8 +58,8 @@ export class FinalizationService {
             });
 
             if (!song) throw new Error("Song not found");
-            if (song.status !== SongStatus.DRAFT) {
-                throw new Error(`Song is not in DRAFT state (current: ${song.status})`);
+            if (song.status !== SongStatus.DRAFT && song.status !== SongStatus.FINALIZATION_PENDING) {
+                throw new Error(`Song is already finalized or cannot be finalized (current: ${song.status})`);
             }
 
             // --- 2. Validate owner has a wallet ---
@@ -229,6 +229,7 @@ export class FinalizationService {
             data: {
                 status: SongStatus.FINALIZED,
                 onChainTxId: txSignature,
+                creatorId: song.ownerId,
             },
         });
     }
@@ -240,7 +241,7 @@ export class FinalizationService {
     async prepareBuyPayload(songId: string, buyerWallet: string) {
         const song = await prisma.song.findUnique({
             where: { id: songId },
-            include: { splits: { include: { user: true } }, owner: true },
+            include: { splits: { include: { user: true } }, owner: true, creator: true },
         });
 
         if (!song || song.status !== SongStatus.FINALIZED) {
@@ -283,6 +284,8 @@ export class FinalizationService {
             isWritable: true, // Needs to receive SOL
         }));
 
+        const originalOwnerPubkey = new PublicKey(song.creator?.walletAddress || song.owner.walletAddress!);
+
         const tx: Transaction = await (program.methods as any)
             .buySong()
             .accounts({
@@ -291,6 +294,7 @@ export class FinalizationService {
                 songState: songPDA,
                 treasury: treasuryPubkey,
                 owner: ownerPubkey,
+                originalOwner: originalOwnerPubkey,
                 systemProgram: SystemProgram.programId,
             })
             .remainingAccounts(remainingAccounts)
@@ -323,12 +327,21 @@ export class FinalizationService {
             throw new Error("Buyer not found in database");
         }
 
-        return prisma.purchase.create({
-            data: {
-                songId,
-                userId: user.id,
-                txSignature,
-            },
+        return prisma.$transaction(async (tx) => {
+            const purchase = await tx.purchase.create({
+                data: {
+                    songId,
+                    userId: user.id,
+                    txSignature,
+                },
+            });
+
+            await tx.song.update({
+                where: { id: songId },
+                data: { ownerId: user.id },
+            });
+
+            return purchase;
         });
     }
 
@@ -417,7 +430,6 @@ export class FinalizationService {
                 .updateSong(
                     metadataHash,
                     priceLamports,
-                    song.ownerRoyalty || 0,
                     splitInputs
                 )
                 .accounts({
@@ -504,6 +516,106 @@ export class FinalizationService {
                 metadataHash,
             },
         });
+    }
+
+    /**
+     * Prepares an unsigned `delete_song` Solana transaction.
+     * Returns base64 payload to be signed by the owner.
+     */
+    async prepareDeletePayload(songId: string) {
+        const song = await prisma.song.findUnique({
+            where: { id: songId },
+            include: { owner: true },
+        });
+
+        if (!song) throw new Error("Song not found");
+        if (song.status !== SongStatus.FINALIZED) {
+            throw new Error(`Song is not finalized. Use standard delete for draft songs. (current: ${song.status})`);
+        }
+        if (!song.owner.walletAddress) {
+            throw new Error("Song owner does not have a wallet address registered");
+        }
+
+        const rpcUrl = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+        const connection = new Connection(rpcUrl, "confirmed");
+
+        const idl = loadIDL();
+        const ownerPubkey = new PublicKey(song.owner.walletAddress);
+
+        const provider = new AnchorProvider(connection, {
+            publicKey: ownerPubkey,
+            signTransaction: async (tx) => tx,
+            signAllTransactions: async (txs) => txs,
+        }, { commitment: "confirmed" });
+
+        const program = new Program(idl, provider);
+        const [songPDA] = findSongPDA(songId);
+
+        const tx: Transaction = await (program.methods as any)
+            .deleteSong()
+            .accounts({
+                songState: songPDA,
+                owner: ownerPubkey,
+            })
+            .transaction();
+
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = ownerPubkey;
+
+        const serialized = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
+
+        return {
+            transactionBase64: serialized.toString("base64"),
+            songId: song.id,
+            ownerWallet: song.owner.walletAddress,
+        };
+    }
+
+    async prepareInitPlatform(adminWallet: string) {
+        const rpcUrl = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+        const connection = new Connection(rpcUrl, "confirmed");
+
+        const idl = loadIDL();
+        const adminPubkey = new PublicKey(adminWallet);
+
+        const provider = new AnchorProvider(connection, {
+            publicKey: adminPubkey,
+            signTransaction: async (tx) => tx,
+            signAllTransactions: async (txs) => txs,
+        }, { commitment: "confirmed" });
+
+        const program = new Program(idl, provider);
+        const [platformPDA] = findPlatformPDA();
+
+        const tx: Transaction = await (program.methods as any)
+            .initializePlatform(500) // 5% fee
+            .accounts({
+                platformState: platformPDA,
+                admin: adminPubkey,
+                treasury: adminPubkey,
+                systemProgram: SystemProgram.programId,
+            })
+            .transaction();
+
+        const { blockhash } = await connection.getLatestBlockhash("confirmed");
+        tx.recentBlockhash = blockhash;
+        tx.feePayer = adminPubkey;
+
+        const serialized = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
+
+        return {
+            transactionBase64: serialized.toString("base64"),
+        };
+    }
+
+    /**
+     * Executes the Database cleanup post-blockchain deletion confirmation.
+     */
+    async confirmDelete(songId: string, txSignature: string) {
+        // At this point we assume the blockchain transaction zeroes out the song account.
+        // We delete the song from the DB. Cascade will handle Drafts, Contributions, and Splits.
+        return prisma.song.delete({ where: { id: songId } });
     }
 }
 

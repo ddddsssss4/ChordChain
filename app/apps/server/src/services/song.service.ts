@@ -44,6 +44,10 @@ export class SongService {
         });
     }
 
+    async deleteSong(songId: string) {
+        return prisma.song.delete({ where: { id: songId } });
+    }
+
     async addRevision(
         songId: string,
         data: { versionName: string; lyrics?: string; audioUrl?: string }

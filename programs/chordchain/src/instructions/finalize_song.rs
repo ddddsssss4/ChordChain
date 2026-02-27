@@ -108,6 +108,7 @@ pub fn handle_finalize_song(
     // --- Write state ---
     let song = &mut ctx.accounts.song_state;
     song.owner = ctx.accounts.owner.key();
+    song.original_owner = ctx.accounts.owner.key();
     song.song_id = song_id.clone();
     song.metadata_hash = metadata_hash.clone();
     song.price = price;

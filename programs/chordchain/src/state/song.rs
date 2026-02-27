@@ -28,6 +28,8 @@ pub struct SplitInput {
 pub struct SongState {
     /// The wallet that created this song
     pub owner: Pubkey,
+    /// The wallet of the original creator for royalties
+    pub original_owner: Pubkey,
     /// Matches the off-chain database cuid (max 36 chars)
     pub song_id: String,
     /// IPFS CID or SHA-256 hash of the off-chain metadata snapshot (max 64 chars)
@@ -48,6 +50,7 @@ impl SongState {
     /// Space calculation:
     /// 8 (discriminator)
     /// + 32 (owner pubkey)
+    /// + 32 (original_owner pubkey)
     /// + 4 + MAX_SONG_ID_LEN 
     /// + 4 + MAX_METADATA_HASH_LEN 
     /// + 8 (price)
@@ -57,6 +60,7 @@ impl SongState {
     /// + 4 (vec length)
     /// + MAX_CONTRIBUTORS * ContributorState::SPACE
     pub const SPACE: usize = 8
+        + 32
         + 32
         + (4 + MAX_SONG_ID_LEN)
         + (4 + MAX_METADATA_HASH_LEN)

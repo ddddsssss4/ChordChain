@@ -58,4 +58,24 @@ router.post(
     finalizationController.confirmUpdate
 );
 
+// POST /api/v1/songs/:songId/prepare-delete
+router.post(
+    "/:songId/prepare-delete",
+    finalizationController.prepareDelete
+);
+
+// POST /api/v1/songs/:songId/confirm-delete
+router.post(
+    "/:songId/confirm-delete",
+    validate(confirmFinalizationSchema),
+    finalizationController.confirmDelete
+);
+
+// POST /api/v1/songs/init-platform
+// Initialize the platform state with the provided wallet
+router.post(
+    "/init-platform",
+    finalizationController.prepareInitPlatform
+);
+
 export default router;

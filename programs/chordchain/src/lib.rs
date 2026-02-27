@@ -45,9 +45,13 @@ pub mod chordchain {
         ctx: Context<UpdateSong>,
         new_metadata_hash: String,
         new_price: u64,
-        new_owner_royalty: u16,
         new_contributors: Vec<SplitInput>,
     ) -> Result<()> {
-        handle_update_song(ctx, new_metadata_hash, new_price, new_owner_royalty, new_contributors)
+        handle_update_song(ctx, new_metadata_hash, new_price, new_contributors)
+    }
+
+    /// Deletes a song from the blockchain.
+    pub fn delete_song(ctx: Context<DeleteSong>) -> Result<()> {
+        handle_delete_song(ctx)
     }
 }

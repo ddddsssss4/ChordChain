@@ -2,11 +2,12 @@
 
 import { Navbar } from "../../components/Navbar";
 import { SongCard } from "../../components/SongCard";
-import { Songs, TapestryProfiles } from "../../lib/api";
+import { Songs, TapestryProfiles, Finalization } from "../../lib/api";
 import { usePrivy } from "@privy-io/react-auth";
+import { useWallets, useSignAndSendTransaction } from "@privy-io/react-auth/solana";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { User, Music, Plus, X } from "lucide-react";
+import { User, Music, Plus, X, Rocket } from "lucide-react";
 
 const TABS = ["All", "Draft", "Pending", "Finalized"] as const;
 type Tab = (typeof TABS)[number];
@@ -30,6 +31,8 @@ interface Song {
 
 export default function DashboardPage() {
     const { ready, authenticated, user, login } = usePrivy();
+    const { wallets } = useWallets();
+    const { signAndSendTransaction } = useSignAndSendTransaction();
     const router = useRouter();
 
     const wallet =
@@ -37,6 +40,9 @@ export default function DashboardPage() {
         user?.linkedAccounts?.find((a) => a.type === "wallet" && a.chainType === "solana")?.address ||
         user?.linkedAccounts?.find((a) => a.type === "wallet")?.address ||
         null;
+
+    const [initializingPlatform, setInitializingPlatform] = useState(false);
+    const [initError, setInitError] = useState("");
 
     const [songs, setSongs] = useState<Song[]>([]);
     const [loadingSongs, setLoadingSongs] = useState(false);
@@ -48,6 +54,7 @@ export default function DashboardPage() {
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState("");
+    const [ownerRoyaltyPct, setOwnerRoyaltyPct] = useState("5");
     const [creating, setCreating] = useState(false);
     const [formError, setFormError] = useState("");
 
@@ -86,21 +93,54 @@ export default function DashboardPage() {
         setCreating(true);
         setFormError("");
         try {
+            const ownerRoyaltyBps = ownerRoyaltyPct.trim() ? Math.round(parseFloat(ownerRoyaltyPct) * 100) : undefined;
             const res = await Songs.create({
                 title: title.trim(),
                 description: description.trim() || undefined,
                 price: price.trim() ? parseFloat(price) : undefined,
+                ownerRoyalty: ownerRoyaltyBps,
                 ownerId: wallet,
             });
             setTitle("");
             setDescription("");
             setPrice("");
+            setOwnerRoyaltyPct("5");
             setShowForm(false);
             router.push(`/songs/${res.data.id}`);
         } catch (e: any) {
             setFormError(e.message ?? "Failed to create song");
         } finally {
             setCreating(false);
+        }
+    }
+
+    async function handleInitPlatform() {
+        if (!wallet) return;
+        const activeWallet = wallets.find((w) => w.address === wallet) || wallets[0];
+        if (!activeWallet) {
+            setInitError("Please connect your wallet first");
+            return;
+        }
+
+        setInitializingPlatform(true);
+        setInitError("");
+        try {
+            const res = await Finalization.initPlatform(wallet);
+
+            // Step 3: Decode base64 → raw Uint8Array
+            const txBytes = Buffer.from(res.data.transactionBase64, "base64");
+
+            // Step 4: Privy signs and sends
+            await signAndSendTransaction({
+                transaction: txBytes,
+                wallet: activeWallet,
+            });
+
+            alert("Platform Initialized Successfully!");
+        } catch (e: any) {
+            setInitError(e.message ?? "Failed to initialize platform");
+        } finally {
+            setInitializingPlatform(false);
         }
     }
 
@@ -190,13 +230,23 @@ export default function DashboardPage() {
                         </div>
                         <div style={{ display: "flex", gap: 12 }}>
                             {wallet && (
-                                <button
-                                    className="btn btn-ghost"
-                                    onClick={() => router.push(`/profile/${wallet}`)}
-                                    style={{ padding: "8px 20px" }}
-                                >
-                                    <User size={16} /> My Profile
-                                </button>
+                                <>
+                                    <button
+                                        className="btn btn-ghost"
+                                        onClick={handleInitPlatform}
+                                        disabled={initializingPlatform}
+                                        style={{ padding: "8px 20px" }}
+                                    >
+                                        <Rocket size={16} /> {initializingPlatform ? "Initializing..." : "Init Platform"}
+                                    </button>
+                                    <button
+                                        className="btn btn-ghost"
+                                        onClick={() => router.push(`/profile/${wallet}`)}
+                                        style={{ padding: "8px 20px" }}
+                                    >
+                                        <User size={16} /> My Profile
+                                    </button>
+                                </>
                             )}
                             <button
                                 className="btn btn-primary"
@@ -207,6 +257,12 @@ export default function DashboardPage() {
                             </button>
                         </div>
                     </div>
+
+                    {initError && (
+                        <div style={{ padding: "12px 16px", borderRadius: 8, backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#ef4444", marginBottom: 24, fontSize: "0.9rem" }}>
+                            {initError}
+                        </div>
+                    )}
 
                     {/* Stats row */}
                     <div
@@ -298,7 +354,7 @@ export default function DashboardPage() {
                             </div>
                             <div>
                                 <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                                    Price (USDC)
+                                    Price (SOL)
                                 </label>
                                 <input
                                     type="number"
@@ -307,6 +363,30 @@ export default function DashboardPage() {
                                     value={price}
                                     onChange={(e) => setPrice(e.target.value)}
                                     placeholder="e.g. 15.00"
+                                    style={{
+                                        width: "100%",
+                                        background: "var(--surface)",
+                                        border: "1px solid var(--border)",
+                                        borderRadius: 10,
+                                        padding: "10px 14px",
+                                        color: "var(--text)",
+                                        fontSize: "0.95rem",
+                                        outline: "none",
+                                    }}
+                                />
+                            </div>
+                            <div>
+                                <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                    Creator Royalty (%)
+                                </label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                    value={ownerRoyaltyPct}
+                                    onChange={(e) => setOwnerRoyaltyPct(e.target.value)}
+                                    placeholder="e.g. 5"
                                     style={{
                                         width: "100%",
                                         background: "var(--surface)",

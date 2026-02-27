@@ -9,7 +9,7 @@ import {
   TapestryComments,
   TapestryProfiles,
 } from "../../../lib/api";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import {
   useWallets,
@@ -127,6 +127,7 @@ function SharesBar({
 
 export default function SongPage() {
   const params = useParams();
+  const router = useRouter();
   const songId = params?.songId as string;
   const { user, authenticated } = usePrivy();
   const { wallets } = useWallets();
@@ -182,6 +183,10 @@ export default function SongPage() {
   // Finalization
   const [finalizing, setFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState("");
+
+  // Deletion
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // Update Price
   const [showUpdatePrice, setShowUpdatePrice] = useState(false);
@@ -624,6 +629,58 @@ export default function SongPage() {
     letterSpacing: "0.06em",
   };
 
+  // ── Delete Song ──
+  async function handleDelete() {
+    if (!wallet) return;
+    if (!confirm("Are you sure you want to delete this song? This action cannot be undone.")) return;
+
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      if (song.status === "DRAFT") {
+        await Songs.delete(songId);
+        alert("Draft deleted successfully.");
+        router.push("/dashboard");
+      } else if (song.status === "FINALIZED") {
+        const prepRes = await Finalization.prepareDelete(songId);
+        const txBase64 = prepRes.data?.transactionBase64;
+
+        if (!txBase64) {
+          throw new Error("No transaction returned from server.");
+        }
+
+        const solanaWallet: any =
+          wallets.find(
+            (w: any) => w.address?.toLowerCase() === wallet?.toLowerCase()
+          ) ||
+          wallets.find((w: any) => w.chainType?.toLowerCase() === "solana") ||
+          wallets[0];
+
+        if (!solanaWallet) {
+          throw new Error("No Solana wallet connected.");
+        }
+
+        const txBytes = base64ToTxBytes(txBase64);
+        const txResult: any = await signAndSendTransaction({
+          transaction: txBytes,
+          wallet: solanaWallet,
+        });
+        const signature = extractSignature(txResult);
+        await Finalization.confirmDelete(songId, signature);
+
+        alert("Song deleted successfully from blockchain.");
+        router.push("/dashboard");
+      } else {
+        throw new Error("Cannot delete a song that is pending finalization.");
+      }
+    } catch (e: any) {
+      console.error("Delete error:", e);
+      setDeleteError(e.message ?? "Delete failed");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -759,6 +816,32 @@ export default function SongPage() {
                   >
                     Update Price
                   </button>
+                </div>
+              )}
+              {isOwner && song.status !== "FINALIZATION_PENDING" && (
+                <div style={{ marginLeft: 10 }}>
+                  <button
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    style={{
+                      background: "rgba(239,68,68,0.15)",
+                      color: "#ef4444",
+                      border: "1px solid rgba(239,68,68,0.3)",
+                      padding: "8px 24px",
+                      borderRadius: 100,
+                      fontWeight: 700,
+                      fontSize: "0.95rem",
+                      cursor: deleting ? "not-allowed" : "pointer",
+                      opacity: deleting ? 0.7 : 1,
+                    }}
+                  >
+                    {deleting ? "Deleting..." : "Delete Song"}
+                  </button>
+                  {deleteError && (
+                    <div style={{ color: "#f87171", fontSize: "0.75rem", marginTop: 4, position: "absolute" }}>
+                      {deleteError}
+                    </div>
+                  )}
                 </div>
               )}
               {/* Like button */}

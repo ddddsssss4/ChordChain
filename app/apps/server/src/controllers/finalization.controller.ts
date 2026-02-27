@@ -145,6 +145,40 @@ export class FinalizationController {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
+
+    async prepareDelete(req: Request, res: Response) {
+        const { songId } = req.params;
+        try {
+            const payload = await finalizationService.prepareDeletePayload(songId as string);
+            return res.status(200).json({ status: "success", data: payload });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
+
+    async confirmDelete(req: Request, res: Response) {
+        const { songId } = req.params;
+        const { txSignature } = req.body;
+        try {
+            await finalizationService.confirmDelete(songId as string, txSignature);
+            return res.status(200).json({ status: "success", message: "Song deleted on-chain and off-chain" });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
+
+    async prepareInitPlatform(req: Request, res: Response) {
+        const { adminWallet } = req.body;
+        if (!adminWallet) {
+            return res.status(400).json({ status: "error", message: "adminWallet is required" });
+        }
+        try {
+            const payload = await finalizationService.prepareInitPlatform(adminWallet);
+            return res.status(200).json({ status: "success", data: payload });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
 }
 
 export const finalizationController = new FinalizationController();

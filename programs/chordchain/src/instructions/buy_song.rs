@@ -24,6 +24,13 @@ pub struct BuySong<'info> {
     )]
     pub owner: UncheckedAccount<'info>,
 
+    /// CHECK: Validated against song_state.original_owner
+    #[account(
+        mut,
+        address = song_state.original_owner @ ChordChainError::InvalidOwnerAccount
+    )]
+    pub original_owner: UncheckedAccount<'info>,
+
     #[account(
         mut,
         seeds = [PLATFORM_SEED],
@@ -62,6 +69,12 @@ pub fn handle_buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -
         .checked_div(TOTAL_BASIS_POINTS as u128)
         .ok_or(ChordChainError::ArithmeticOverflow)? as u64;
 
+    let creator_fee_amount = (price as u128)
+        .checked_mul(song.owner_royalty as u128)
+        .ok_or(ChordChainError::ArithmeticOverflow)?
+        .checked_div(TOTAL_BASIS_POINTS as u128)
+        .ok_or(ChordChainError::ArithmeticOverflow)? as u64;
+
     let mut total_contributor_cuts: u64 = 0;
 
     // --- Payout Contributors ---
@@ -92,6 +105,8 @@ pub fn handle_buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -
     let owner_amount = price
         .checked_sub(fee_amount)
         .ok_or(ChordChainError::ArithmeticOverflow)?
+        .checked_sub(creator_fee_amount)
+        .ok_or(ChordChainError::ArithmeticOverflow)?
         .checked_sub(total_contributor_cuts)
         .ok_or(ChordChainError::ArithmeticOverflow)?;
 
@@ -114,6 +129,20 @@ pub fn handle_buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -
             .ok_or(ChordChainError::ArithmeticOverflow)?;
     }
 
+    // --- Transfer creator fee to Original Owner ---
+    if creator_fee_amount > 0 {
+        anchor_lang::system_program::transfer(
+            CpiContext::new(
+                ctx.accounts.system_program.to_account_info(),
+                anchor_lang::system_program::Transfer {
+                    from: ctx.accounts.buyer.to_account_info(),
+                    to: ctx.accounts.original_owner.to_account_info(),
+                },
+            ),
+            creator_fee_amount,
+        )?;
+    }
+
     // --- Transfer remainder to Song Owner ---
     if owner_amount > 0 {
         anchor_lang::system_program::transfer(
@@ -132,6 +161,9 @@ pub fn handle_buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -
         .total_sales
         .checked_add(1)
         .ok_or(ChordChainError::ArithmeticOverflow)?;
+
+    // Output ownership to the buyer
+    song.owner = ctx.accounts.buyer.key();
 
     // --- Emit event ---
     emit!(SongPurchased {

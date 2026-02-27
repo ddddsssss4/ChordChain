@@ -40,10 +40,14 @@ export const Songs = {
     },
     get: (songId: string) =>
         request<{ status: string; data: any }>(`/songs/${songId}`),
-    create: (body: { title: string; description?: string; price?: number; ownerId: string }) =>
+    create: (body: { title: string; description?: string; price?: number; ownerRoyalty?: number; ownerId: string }) =>
         request<{ status: string; data: any }>("/songs", {
             method: "POST",
             body: JSON.stringify(body),
+        }),
+    delete: (songId: string) =>
+        request<{ status: string; data: any }>(`/songs/${songId}`, {
+            method: "DELETE",
         }),
     addRevision: (
         songId: string,
@@ -124,6 +128,23 @@ export const Finalization = {
                 body: JSON.stringify({ txSignature }),
             }
         ),
+    prepareDelete: (songId: string) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/prepare-delete`, {
+            method: "POST",
+        }),
+    confirmDelete: (songId: string, txSignature: string) =>
+        request<{ status: string; data: any }>(
+            `/songs/${songId}/confirm-delete`,
+            {
+                method: "POST",
+                body: JSON.stringify({ txSignature }),
+            }
+        ),
+    initPlatform: (adminWallet: string) =>
+        request<{ status: string; data: any }>("/songs/init-platform", {
+            method: "POST",
+            body: JSON.stringify({ adminWallet }),
+        }),
 };
 
 // ─── Tapestry Profiles ─────────────────────────────────────────────────────────

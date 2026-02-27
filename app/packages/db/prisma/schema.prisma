@@ -42,6 +42,7 @@ model User {
   updatedAt     DateTime @updatedAt
 
   ownedSongs    Song[]         @relation("SongOwner")
+  createdSongs  Song[]         @relation("SongCreator")
   contributions Contribution[]
   splits        Split[]
   purchases     Purchase[]
@@ -58,6 +59,8 @@ model Song {
   
   ownerId       String
   owner         User       @relation("SongOwner", fields: [ownerId], references: [id])
+  creatorId     String?
+  creator       User?      @relation("SongCreator", fields: [creatorId], references: [id])
 
   // On-chain state
   ownerRoyalty  Int?       @default(0) // Basis points for secondary sales
