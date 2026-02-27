@@ -183,6 +183,12 @@ export default function SongPage() {
   const [finalizing, setFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState("");
 
+  // Update Price
+  const [showUpdatePrice, setShowUpdatePrice] = useState(false);
+  const [newPrice, setNewPrice] = useState("");
+  const [updatingPrice, setUpdatingPrice] = useState(false);
+  const [updatePriceError, setUpdatePriceError] = useState("");
+
   const isOwner =
     wallet &&
     (song?.owner?.walletAddress?.toLowerCase() === wallet?.toLowerCase() ||
@@ -484,6 +490,62 @@ export default function SongPage() {
     }
   }
 
+  // ── Update Price ──
+  async function handleUpdatePrice() {
+    if (!wallet) return;
+    if (updatingPrice) return;
+    if (!newPrice || isNaN(Number(newPrice))) {
+      setUpdatePriceError("Please enter a valid price");
+      return;
+    }
+
+    setUpdatingPrice(true);
+    setUpdatePriceError("");
+    try {
+      const prepRes = await Finalization.prepareUpdate(songId, Number(newPrice));
+      const txBase64 = prepRes.data?.transactionBase64;
+
+      if (!txBase64) {
+        setUpdatePriceError("No transaction returned from server.");
+        return;
+      }
+
+      const solanaWallet: any =
+        wallets.find(
+          (w: any) => w.address?.toLowerCase() === wallet?.toLowerCase()
+        ) ||
+        wallets.find((w: any) => w.chainType?.toLowerCase() === "solana") ||
+        wallets[0];
+
+      if (!solanaWallet) {
+        setUpdatePriceError("No Solana wallet connected.");
+        return;
+      }
+
+      const txBytes = base64ToTxBytes(txBase64);
+
+      const txResult: any = await signAndSendTransaction({
+        transaction: txBytes,
+        wallet: solanaWallet,
+      });
+
+      const signature = extractSignature(txResult);
+      console.log("Update tx signature:", signature);
+
+      await Finalization.confirmUpdate(songId, signature);
+
+      alert("Price updated successfully!");
+      setShowUpdatePrice(false);
+      setNewPrice("");
+      await loadSong();
+    } catch (e: any) {
+      console.error("Update price error:", e);
+      setUpdatePriceError(e.message ?? "Update failed");
+    } finally {
+      setUpdatingPrice(false);
+    }
+  }
+
   // ── Render ──
 
   if (songLoading) {
@@ -678,6 +740,25 @@ export default function SongPage() {
                       )}
                     </>
                   )}
+                </div>
+              )}
+              {song.status === "FINALIZED" && isOwner && (
+                <div style={{ marginLeft: 10 }}>
+                  <button
+                    onClick={() => setShowUpdatePrice(!showUpdatePrice)}
+                    style={{
+                      background: "rgba(139,92,246,0.15)",
+                      color: "#8b5cf6",
+                      border: "1px solid rgba(139,92,246,0.3)",
+                      padding: "8px 24px",
+                      borderRadius: 100,
+                      fontWeight: 700,
+                      fontSize: "0.95rem",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Update Price
+                  </button>
                 </div>
               )}
               {/* Like button */}
@@ -997,221 +1078,223 @@ export default function SongPage() {
             </div>
 
             {/* Contributions */}
-            <div className="glass" style={{ padding: 28 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 18,
-                }}
-              >
-                <h2 style={sectionTitle}>Contributors</h2>
-                {!isOwner && song.status !== "FINALIZED" && (
-                  <button
-                    className="btn btn-ghost"
-                    style={{ fontSize: "0.78rem", padding: "5px 14px" }}
-                    onClick={() => setShowContribForm((v) => !v)}
-                  >
-                    {showContribForm ? "Cancel" : "+ Contribute"}
-                  </button>
-                )}
-              </div>
-
-              {showContribForm && (
-                <form
-                  onSubmit={handleAddContribution}
+            {(song.status === "DRAFT" || song.status === "FINALIZED") && (
+              <div className="glass" style={{ padding: 28, marginTop: 40 }}>
+                <div
                   style={{
                     display: "flex",
-                    flexDirection: "column",
-                    gap: 12,
+                    justifyContent: "space-between",
+                    alignItems: "center",
                     marginBottom: 18,
-                    paddingBottom: 18,
-                    borderBottom: "1px solid var(--border)",
                   }}
                 >
-                  <div>
-                    <label style={labelStyle}>Role *</label>
-                    <select
-                      value={contribRole}
-                      onChange={(e) =>
-                        setContribRole(e.target.value as (typeof ROLES)[number])
-                      }
-                      style={{ ...inputStyle, cursor: "pointer" }}
+                  <h2 style={sectionTitle}>Contributors</h2>
+                  {!isOwner && song.status !== "FINALIZED" && (
+                    <button
+                      className="btn btn-ghost"
+                      style={{ fontSize: "0.78rem", padding: "5px 14px" }}
+                      onClick={() => setShowContribForm((v) => !v)}
                     >
-                      {ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Notes</label>
-                    <input
-                      type="text"
-                      value={contribContent}
-                      onChange={(e) => setContribContent(e.target.value)}
-                      placeholder="What did they work on?"
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>
-                      Requested Cut (SOL, Optional)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={contribCut}
-                      onChange={(e) => setContribCut(e.target.value)}
-                      placeholder="e.g. 0.5"
-                      style={inputStyle}
-                    />
-                  </div>
-                  {contribError && (
-                    <p style={{ color: "#f87171", fontSize: "0.82rem" }}>
-                      {contribError}
-                    </p>
+                      {showContribForm ? "Cancel" : "+ Contribute"}
+                    </button>
                   )}
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                    style={{ alignSelf: "flex-end" }}
-                    disabled={contribSaving}
-                  >
-                    {contribSaving ? "Saving…" : "Add Contributor"}
-                  </button>
-                </form>
-              )}
+                </div>
 
-              {song.contributions?.length > 0 ? (
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 10 }}
-                >
-                  {song.contributions.map((c: any, i: number) => (
-                    <div
-                      key={c.id ?? i}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 12,
-                        padding: "12px 14px",
-                        background: "var(--surface-hover)",
-                        borderRadius: 10,
-                        border: "1px solid var(--border)",
-                      }}
+                {showContribForm && (
+                  <form
+                    onSubmit={handleAddContribution}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 12,
+                      marginBottom: 18,
+                      paddingBottom: 18,
+                      borderBottom: "1px solid var(--border)",
+                    }}
+                  >
+                    <div>
+                      <label style={labelStyle}>Role *</label>
+                      <select
+                        value={contribRole}
+                        onChange={(e) =>
+                          setContribRole(e.target.value as (typeof ROLES)[number])
+                        }
+                        style={{ ...inputStyle, cursor: "pointer" }}
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Notes</label>
+                      <input
+                        type="text"
+                        value={contribContent}
+                        onChange={(e) => setContribContent(e.target.value)}
+                        placeholder="What did they work on?"
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>
+                        Requested Cut (SOL, Optional)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={contribCut}
+                        onChange={(e) => setContribCut(e.target.value)}
+                        placeholder="e.g. 0.5"
+                        style={inputStyle}
+                      />
+                    </div>
+                    {contribError && (
+                      <p style={{ color: "#f87171", fontSize: "0.82rem" }}>
+                        {contribError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      style={{ alignSelf: "flex-end" }}
+                      disabled={contribSaving}
                     >
+                      {contribSaving ? "Saving…" : "Add Contributor"}
+                    </button>
+                  </form>
+                )}
+
+                {song.contributions?.length > 0 ? (
+                  <div
+                    style={{ display: "flex", flexDirection: "column", gap: 10 }}
+                  >
+                    {song.contributions.map((c: any, i: number) => (
                       <div
+                        key={c.id ?? i}
                         style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: "50%",
-                          background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360
-                            },70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360
-                            },80%,60%))`,
-                          flexShrink: 0,
                           display: "flex",
                           alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: "0.85rem",
+                          gap: 12,
+                          padding: "12px 14px",
+                          background: "var(--surface-hover)",
+                          borderRadius: 10,
+                          border: "1px solid var(--border)",
                         }}
                       >
-                        <Music size={18} strokeWidth={1.5} />
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
                         <div
                           style={{
-                            fontWeight: 600,
-                            fontSize: "0.85rem",
+                            width: 36,
+                            height: 36,
+                            borderRadius: "50%",
+                            background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360
+                              },70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360
+                              },80%,60%))`,
+                            flexShrink: 0,
                             display: "flex",
                             alignItems: "center",
-                            gap: 8,
-                            flexWrap: "wrap",
+                            justifyContent: "center",
+                            fontSize: "0.85rem",
                           }}
                         >
-                          {c.contributorId.slice(0, 6)}…
-                          {c.contributorId.slice(-4)}
-                          {c.requestedCut != null && (
+                          <Music size={18} strokeWidth={1.5} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: "0.85rem",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 8,
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            {c.contributorId.slice(0, 6)}…
+                            {c.contributorId.slice(-4)}
+                            {c.requestedCut != null && (
+                              <span
+                                style={{
+                                  color: "#a855f7",
+                                  fontSize: "0.75rem",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {c.requestedCut} SOL
+                              </span>
+                            )}
                             <span
                               style={{
-                                color: "#a855f7",
-                                fontSize: "0.75rem",
-                                fontWeight: 700,
+                                fontSize: "0.65rem",
+                                padding: "2px 6px",
+                                borderRadius: 4,
+                                background: "rgba(255,255,255,0.1)",
+                                textTransform: "uppercase",
                               }}
                             >
-                              {c.requestedCut} SOL
+                              {c.status}
                             </span>
-                          )}
-                          <span
-                            style={{
-                              fontSize: "0.65rem",
-                              padding: "2px 6px",
-                              borderRadius: 4,
-                              background: "rgba(255,255,255,0.1)",
-                              textTransform: "uppercase",
-                            }}
+                          </div>
+                          <div
+                            style={{ fontSize: "0.75rem", color: "var(--muted)" }}
                           >
-                            {c.status}
-                          </span>
+                            {c.role}
+                            {c.content ? ` • ${c.content}` : ""}
+                          </div>
                         </div>
-                        <div
-                          style={{ fontSize: "0.75rem", color: "var(--muted)" }}
-                        >
-                          {c.role}
-                          {c.content ? ` • ${c.content}` : ""}
-                        </div>
+                        {isOwner && c.status === "PENDING" && (
+                          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleReviewContribution(c.id, "ACCEPTED")
+                              }
+                              style={{
+                                background: "#22c55e",
+                                color: "white",
+                                padding: "4px 8px",
+                                borderRadius: 6,
+                                border: "none",
+                                fontSize: "0.7rem",
+                                cursor: "pointer",
+                                fontWeight: "bold",
+                              }}
+                            >
+                              ✓
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleReviewContribution(c.id, "REJECTED")
+                              }
+                              style={{
+                                background: "#ef4444",
+                                color: "white",
+                                padding: "4px 8px",
+                                borderRadius: 6,
+                                border: "none",
+                                fontSize: "0.7rem",
+                                cursor: "pointer",
+                                fontWeight: "bold",
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      {isOwner && c.status === "PENDING" && (
-                        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleReviewContribution(c.id, "ACCEPTED")
-                            }
-                            style={{
-                              background: "#22c55e",
-                              color: "white",
-                              padding: "4px 8px",
-                              borderRadius: 6,
-                              border: "none",
-                              fontSize: "0.7rem",
-                              cursor: "pointer",
-                              fontWeight: "bold",
-                            }}
-                          >
-                            ✓
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleReviewContribution(c.id, "REJECTED")
-                            }
-                            style={{
-                              background: "#ef4444",
-                              color: "white",
-                              padding: "4px 8px",
-                              borderRadius: 6,
-                              border: "none",
-                              fontSize: "0.7rem",
-                              cursor: "pointer",
-                              fontWeight: "bold",
-                            }}
-                          >
-                            ×
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-                  No contributors yet.
-                </p>
-              )}
-            </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
+                    No contributors yet.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ── Comments Section (from Tapestry) ─── */}
@@ -1411,6 +1494,88 @@ export default function SongPage() {
               </div>
             )}
           </div>
+
+          {/* ── Transaction History ── */}
+          {song.purchases && song.purchases.length > 0 && (
+            <div className="glass" style={{ padding: "28px 32px", marginTop: 40 }}>
+              <h2
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "1.1rem",
+                  marginBottom: 24,
+                  color: "var(--muted)",
+                }}
+              >
+                Transaction History
+              </h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {song.purchases.map((p: any) => (
+                  <div
+                    key={p.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "16px",
+                      background: "var(--surface)",
+                      borderRadius: 12,
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: "0.95rem",
+                          marginBottom: 4,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        {p.user?.walletAddress?.slice(0, 6)}...
+                        {p.user?.walletAddress?.slice(-4)}
+                        <span
+                          style={{
+                            fontSize: "0.7rem",
+                            background: "rgba(16,185,129,0.15)",
+                            color: "#10b981",
+                            padding: "2px 8px",
+                            borderRadius: 100,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.05em",
+                          }}
+                        >
+                          Purchased
+                        </span>
+                      </div>
+                      <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                        {new Date(p.purchasedAt).toLocaleString()}
+                      </div>
+                    </div>
+                    {p.txSignature && (
+                      <a
+                        href={`https://explorer.solana.com/tx/${p.txSignature}?cluster=devnet`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          color: "#8b5cf6",
+                          fontSize: "0.85rem",
+                          fontWeight: 600,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        View Tx ↗
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
         </div>
       </main>
     </>

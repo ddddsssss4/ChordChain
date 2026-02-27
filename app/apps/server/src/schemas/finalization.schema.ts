@@ -44,3 +44,13 @@ export const confirmBuySchema = z.object({
         buyerWallet: z.string().min(32).max(44, "Invalid wallet address"),
     }),
 });
+
+// Schema for POST /api/v1/songs/:songId/update-song
+export const prepareUpdateSchema = z.object({
+    params: z.object({
+        songId: z.string().min(1, "Song ID is required"),
+    }),
+    body: z.object({
+        price: z.number().optional(), // New price in SOL
+    }),
+});

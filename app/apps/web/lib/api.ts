@@ -109,6 +109,21 @@ export const Finalization = {
                 body: JSON.stringify({ buyerWallet, txSignature }),
             }
         ),
+    /** Build unsigned Anchor TX for update_song */
+    prepareUpdate: (songId: string, price: number) =>
+        request<{ status: string; data: any }>(`/songs/${songId}/update-song`, {
+            method: "POST",
+            body: JSON.stringify({ price }),
+        }),
+    /** Record update in database after completion */
+    confirmUpdate: (songId: string, txSignature: string) =>
+        request<{ status: string; data: any }>(
+            `/songs/${songId}/confirm-update`,
+            {
+                method: "POST",
+                body: JSON.stringify({ txSignature }),
+            }
+        ),
 };
 
 // ─── Tapestry Profiles ─────────────────────────────────────────────────────────

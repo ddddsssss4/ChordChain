@@ -39,4 +39,15 @@ pub mod chordchain {
     pub fn buy_song<'info>(ctx: Context<'_, '_, '_, 'info, BuySong<'info>>) -> Result<()> {
         handle_buy_song(ctx)
     }
+
+    /// Updates the price, royalties, metadata, and contributors of a finalized song.
+    pub fn update_song(
+        ctx: Context<UpdateSong>,
+        new_metadata_hash: String,
+        new_price: u64,
+        new_owner_royalty: u16,
+        new_contributors: Vec<SplitInput>,
+    ) -> Result<()> {
+        handle_update_song(ctx, new_metadata_hash, new_price, new_owner_royalty, new_contributors)
+    }
 }

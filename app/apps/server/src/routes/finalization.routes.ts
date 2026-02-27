@@ -6,6 +6,7 @@ import {
     confirmFinalizationSchema,
     prepareBuySchema,
     confirmBuySchema,
+    prepareUpdateSchema,
 } from "../schemas/finalization.schema";
 
 const router = Router({ mergeParams: true });
@@ -39,6 +40,22 @@ router.post(
     "/:songId/confirm-buy",
     validate(confirmBuySchema),
     finalizationController.confirmBuy
+);
+
+// POST /api/v1/songs/:songId/update-song
+// Builds unsigned Anchor TX for update_song
+router.post(
+    "/:songId/update-song",
+    validate(prepareUpdateSchema),
+    finalizationController.prepareUpdate
+);
+
+// POST /api/v1/songs/:songId/confirm-update
+// Confirms the update_song transaction and updates DB
+router.post(
+    "/:songId/confirm-update",
+    validate(confirmFinalizationSchema), // re-use signature schema
+    finalizationController.confirmUpdate
 );
 
 export default router;

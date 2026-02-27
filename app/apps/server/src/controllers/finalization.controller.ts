@@ -96,6 +96,55 @@ export class FinalizationController {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
+
+    /**
+     * POST /api/v1/songs/:songId/update-song
+     *
+     * Builds the unsigned update_song Solana transaction and returns it
+     * as base64 for the frontend (Privy) to sign and broadcast.
+     */
+    async prepareUpdate(req: Request, res: Response) {
+        const { songId } = req.params;
+        const { price } = req.body;
+
+        try {
+            const payload = await finalizationService.prepareUpdatePayload(songId as string, price);
+            return res.status(200).json({
+                status: "success",
+                message: "Update transaction built. Sign and broadcast with your wallet.",
+                data: payload,
+            });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
+
+    /**
+     * POST /api/v1/songs/:songId/confirm-update
+     *
+     * Records the on-chain TX signature after the client has signed
+     * and broadcast the update transaction. Updates the song model.
+     */
+    async confirmUpdate(req: Request, res: Response) {
+        const { songId } = req.params;
+        const { txSignature } = req.body;
+
+        try {
+            const song = await finalizationService.confirmUpdate(songId as string, txSignature);
+            return res.status(200).json({
+                status: "success",
+                message: "Song updated on-chain successfully.",
+                data: {
+                    songId: song.id,
+                    status: song.status,
+                    onChainTxId: song.onChainTxId, // might want to store the latest tx ID
+                    metadataHash: song.metadataHash,
+                },
+            });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
 }
 
 export const finalizationController = new FinalizationController();

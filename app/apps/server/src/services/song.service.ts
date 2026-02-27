@@ -69,7 +69,7 @@ export class SongService {
     ) {
         const song = await prisma.song.findUnique({ where: { id: songId } });
         if (!song) throw new Error("Song not found");
-        if (song.status !== SongStatus.DRAFT) throw new Error("Song is locked for finalized state");
+        if (song.status === SongStatus.FINALIZATION_PENDING) throw new Error("Song is locked for finalization processing");
 
         return prisma.contribution.create({
             data: {
@@ -92,7 +92,7 @@ export class SongService {
         return prisma.$transaction(async (tx) => {
             const song = await tx.song.findUnique({ where: { id: songId } });
             if (!song) throw new Error("Song not found");
-            if (song.status !== SongStatus.DRAFT) throw new Error("Cannot review contributions of a locked song");
+            if (song.status === SongStatus.FINALIZATION_PENDING) throw new Error("Cannot review contributions of a song pending finalization");
 
             const contrib = await tx.contribution.findUnique({ where: { id: contributionId, songId } });
             if (!contrib) throw new Error("Contribution not found");
