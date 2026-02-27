@@ -100,6 +100,15 @@ export const Finalization = {
             method: "POST",
             body: JSON.stringify({ buyerWallet }),
         }),
+    /** Record purchase in database after completion */
+    confirmBuy: (songId: string, buyerWallet: string, txSignature: string) =>
+        request<{ status: string; data: any }>(
+            `/songs/${songId}/confirm-buy`,
+            {
+                method: "POST",
+                body: JSON.stringify({ buyerWallet, txSignature }),
+            }
+        ),
 };
 
 // ─── Tapestry Profiles ─────────────────────────────────────────────────────────

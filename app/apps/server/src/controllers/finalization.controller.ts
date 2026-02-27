@@ -70,6 +70,32 @@ export class FinalizationController {
             return res.status(400).json({ status: "error", message: err.message });
         }
     }
+
+    /**
+     * POST /api/v1/songs/:songId/confirm-buy
+     *
+     * Records the on-chain TX signature after the client has signed
+     * and broadcast the buy transaction. Creates a Purchase record.
+     */
+    async confirmBuy(req: Request, res: Response) {
+        const { songId } = req.params;
+        const { txSignature, buyerWallet } = req.body;
+
+        try {
+            const purchase = await finalizationService.confirmBuy(
+                songId as string,
+                buyerWallet,
+                txSignature
+            );
+            return res.status(200).json({
+                status: "success",
+                message: "Purchase confirmed.",
+                data: purchase,
+            });
+        } catch (err: any) {
+            return res.status(400).json({ status: "error", message: err.message });
+        }
+    }
 }
 
 export const finalizationController = new FinalizationController();

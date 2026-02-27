@@ -415,8 +415,7 @@ export default function SongPage() {
     } catch (e: any) {
       // Log full error details to help debug simulation failures
       console.error("Finalize error:", e);
-      console.error("Error cause:", e?.cause);
-      console.error("Program logs:", e?.cause?.logs); // ← exact reason for failure
+
       setFinalizeError(e.message ?? "Transaction failed");
     } finally {
       setFinalizing(false);
@@ -469,6 +468,9 @@ export default function SongPage() {
       // Step 5: Extract signature if needed for any post-buy confirmation
       const signature = extractSignature(txResult);
       console.log("Buy tx signature:", signature);
+
+      // Step 6: Confirm purchase with backend to store purchase record
+      await Finalization.confirmBuy(songId, wallet, signature);
 
       alert("Song purchased successfully!");
       await loadSong();
@@ -621,36 +623,60 @@ export default function SongPage() {
                     marginLeft: 10,
                   }}
                 >
-                  <button
-                    onClick={handleBuy}
-                    disabled={buying}
-                    style={{
-                      background: "linear-gradient(135deg, #10b981, #34d399)",
-                      color: "#fff",
-                      border: "none",
-                      padding: "8px 24px",
-                      borderRadius: 100,
-                      fontWeight: 700,
-                      fontSize: "0.95rem",
-                      cursor: buying ? "not-allowed" : "pointer",
-                      opacity: buying ? 0.7 : 1,
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    {buying ? "Processing..." : "Buy Song"}
-                  </button>
-                  {buyError && (
+                  {song.purchases?.some(
+                    (p: any) =>
+                      p.user?.walletAddress?.toLowerCase() === wallet?.toLowerCase()
+                  ) ? (
                     <span
                       style={{
-                        color: "#f87171",
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
+                        background: "rgba(139,92,246,0.15)",
+                        color: "#8b5cf6",
+                        border: "1px solid rgba(139,92,246,0.3)",
+                        padding: "8px 24px",
+                        borderRadius: 100,
+                        fontWeight: 700,
+                        fontSize: "0.95rem",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
                       }}
                     >
-                      {buyError}
+                      <Zap size={16} /> Purchased
                     </span>
+                  ) : (
+                    <>
+                      <button
+                        onClick={handleBuy}
+                        disabled={buying}
+                        style={{
+                          background: "linear-gradient(135deg, #10b981, #34d399)",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 24px",
+                          borderRadius: 100,
+                          fontWeight: 700,
+                          fontSize: "0.95rem",
+                          cursor: buying ? "not-allowed" : "pointer",
+                          opacity: buying ? 0.7 : 1,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        {buying ? "Processing..." : "Buy Song"}
+                      </button>
+                      {buyError && (
+                        <span
+                          style={{
+                            color: "#f87171",
+                            fontSize: "0.75rem",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {buyError}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
               )}

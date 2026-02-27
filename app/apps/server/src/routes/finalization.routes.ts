@@ -5,6 +5,7 @@ import {
     prepareFinalizeSchema,
     confirmFinalizationSchema,
     prepareBuySchema,
+    confirmBuySchema,
 } from "../schemas/finalization.schema";
 
 const router = Router({ mergeParams: true });
@@ -31,6 +32,13 @@ router.post(
     "/:songId/buy",
     validate(prepareBuySchema),
     finalizationController.prepareBuy
+);
+
+// POST /api/v1/songs/:songId/confirm-buy
+router.post(
+    "/:songId/confirm-buy",
+    validate(confirmBuySchema),
+    finalizationController.confirmBuy
 );
 
 export default router;

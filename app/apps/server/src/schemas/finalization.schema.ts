@@ -30,3 +30,17 @@ export const prepareBuySchema = z.object({
         buyerWallet: z.string().min(32).max(44, "Invalid wallet address"),
     }),
 });
+
+// Schema for POST /api/v1/songs/:songId/confirm-buy
+export const confirmBuySchema = z.object({
+    params: z.object({
+        songId: z.string().min(1, "Song ID is required"),
+    }),
+    body: z.object({
+        txSignature: z
+            .string()
+            .min(1, "Transaction signature is required")
+            .max(128, "Transaction signature is too long"),
+        buyerWallet: z.string().min(32).max(44, "Invalid wallet address"),
+    }),
+});
