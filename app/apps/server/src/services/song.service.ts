@@ -38,7 +38,7 @@ export class SongService {
                 revisions: { orderBy: { createdAt: "desc" } },
                 contributions: { include: { contributor: true } },
                 splits: { include: { user: true } },
-                purchases: true,
+                purchases: { include: { user: true } },
                 owner: true,
             },
         });

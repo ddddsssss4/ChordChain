@@ -641,7 +641,7 @@ export default function SongPage() {
                         gap: 8,
                       }}
                     >
-                      <Zap size={16} /> Purchased
+                      <Zap size={16} /> Owner
                     </span>
                   ) : (
                     <>
