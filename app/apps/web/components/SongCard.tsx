@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TapestryBadge } from "./TapestryBadge";
 import { ArrowRight } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface SongCardProps {
     id: string;
@@ -34,11 +35,13 @@ export function SongCard({
     status,
 }: SongCardProps) {
     const statusInfo = STATUS_MAP[status];
+    const router = useRouter();
 
     return (
-        <Link href={`/songs/${id}`} style={{ textDecoration: "none", display: "block" }}>
+        <div style={{ textDecoration: "none", display: "block" }}>
             <article
                 className="glass"
+                onClick={() => router.push(`/songs/${id}`)}
                 style={{
                     overflow: "hidden",
                     cursor: "pointer",
@@ -139,21 +142,37 @@ export function SongCard({
 
                     {/* Owner Row */}
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
-                        <div
-                            style={{
-                                width: 18,
-                                height: 18,
-                                borderRadius: "50%",
-                                background: coverGradient(ownerWallet),
-                                flexShrink: 0,
+                        <Link
+                            href={`/profile/${ownerWallet}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
                             }}
-                        />
-                        <span
-                            className="truncate"
-                            style={{ fontSize: "0.95rem", color: "var(--muted)", fontWeight: 500 }}
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 8,
+                                textDecoration: "none",
+                                cursor: "pointer",
+                            }}
                         >
-                            {ownerName ?? `${ownerWallet.slice(0, 4)}…${ownerWallet.slice(-4)}`}
-                        </span>
+                            <div
+                                style={{
+                                    width: 18,
+                                    height: 18,
+                                    borderRadius: "50%",
+                                    background: coverGradient(ownerWallet),
+                                    flexShrink: 0,
+                                }}
+                            />
+                            <span
+                                className="truncate"
+                                style={{ fontSize: "0.95rem", color: "var(--muted)", fontWeight: 500, transition: "color 0.2s" }}
+                                onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text)")}
+                                onMouseLeave={(e) => (e.currentTarget.style.color = "var(--muted)")}
+                            >
+                                {ownerName ?? `${ownerWallet.slice(0, 4)}…${ownerWallet.slice(-4)}`}
+                            </span>
+                        </Link>
                         {tapestryUsername && (
                             <TapestryBadge username={tapestryUsername} size="sm" showLabel={false} />
                         )}
@@ -194,7 +213,7 @@ export function SongCard({
                     </div>
                 </div>
             </article>
-        </Link>
+        </div>
     );
 }
 

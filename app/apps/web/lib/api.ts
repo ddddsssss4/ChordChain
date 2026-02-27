@@ -220,6 +220,13 @@ export const TapestryComments = {
         }),
     getBySong: (songId: string) =>
         request<{ data: any }>(`/tapestry/songs/${songId}/comments`),
+    addProfileComment: (wallet: string, profileId: string, text: string) =>
+        request<{ data: any }>(`/tapestry/profiles/${wallet}/comments`, {
+            method: "POST",
+            body: JSON.stringify({ profileId, text }),
+        }),
+    getByProfile: (wallet: string) =>
+        request<{ data: any }>(`/tapestry/profiles/${wallet}/comments`),
     delete: (commentId: string) =>
         request<{ data: any }>(`/tapestry/comments/${commentId}`, {
             method: "DELETE",

@@ -257,3 +257,36 @@ export async function tapestryDeleteComment(commentId: string) {
     if (!res.ok) throw new Error("Failed to delete comment");
     return res.json();
 }
+
+/**
+ * Post a comment on a profile.
+ * profileId = the Tapestry profile ID of the commenter
+ * targetWallet = the wallet address of the profile being commented on
+ */
+export async function tapestryAddProfileComment(profileId: string, targetWallet: string, text: string) {
+    const res = await fetch(`${TAPESTRY_BASE}/comments?apiKey=${API_KEY()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            profileId,
+            contentId: `chordchain:profile:${targetWallet}`,
+            text,
+            blockchain: "SOLANA",
+            execution: "FAST_UNCONFIRMED",
+        }),
+    });
+    if (!res.ok) throw new Error("Failed to add profile comment");
+    return res.json();
+}
+
+/**
+ * Fetch all comments for a profile, newest first.
+ */
+export async function tapestryGetProfileComments(targetWallet: string, limit = 30, offset = 0) {
+    const contentId = encodeURIComponent(`chordchain:profile:${targetWallet}`);
+    const res = await fetch(
+        `${TAPESTRY_BASE}/comments?contentId=${contentId}&limit=${limit}&offset=${offset}&apiKey=${API_KEY()}`
+    );
+    if (!res.ok) return { comments: [], pagination: null };
+    return res.json();
+}

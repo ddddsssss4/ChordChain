@@ -14,6 +14,8 @@ import {
     addComment,
     getComments,
     deleteComment,
+    addProfileComment,
+    getProfileComments,
 } from "../controllers/tapestry.controller";
 
 const router = Router();
@@ -53,5 +55,11 @@ router.post("/songs/:songId/comments", addComment);
 router.get("/songs/:songId/comments", getComments);
 // DELETE /api/v1/tapestry/comments/:commentId
 router.delete("/comments/:commentId", deleteComment);
+
+// ── Profile Comments (Tapestry) ────────────────────────────
+// POST   /api/v1/tapestry/profiles/:wallet/comments
+router.post("/profiles/:wallet/comments", addProfileComment);
+// GET    /api/v1/tapestry/profiles/:wallet/comments
+router.get("/profiles/:wallet/comments", getProfileComments);
 
 export default router;

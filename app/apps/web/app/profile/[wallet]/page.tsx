@@ -3,11 +3,11 @@
 import { Navbar } from "../../../components/Navbar";
 import { SongCard } from "../../../components/SongCard";
 import { TapestryBadge } from "../../../components/TapestryBadge";
-import { Songs, TapestryProfiles, TapestryFollow } from "../../../lib/api";
+import { Songs, TapestryProfiles, TapestryFollow, TapestryComments } from "../../../lib/api";
 import { useParams } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
-import { Music, UserCircle } from "lucide-react";
+import { Music, UserCircle, MessageSquare, Trash2 } from "lucide-react";
 
 interface TapestryProfile {
     profile?: {
@@ -76,6 +76,15 @@ export default function ProfilePage() {
     const [editBio, setEditBio] = useState("");
     const [editSaving, setEditSaving] = useState(false);
 
+    // Tabs state
+    const [activeTab, setActiveTab] = useState<"SONGS" | "COMMENTS">("SONGS");
+
+    // Profile Comments
+    const [comments, setComments] = useState<any[]>([]);
+    const [loadingComments, setLoadingComments] = useState(false);
+    const [commentText, setCommentText] = useState("");
+    const [postingComment, setPostingComment] = useState(false);
+
     const loadProfile = useCallback(async () => {
         setLoadingProfile(true);
         try {
@@ -119,6 +128,23 @@ export default function ProfilePage() {
         loadProfile();
         loadSongs();
     }, [loadProfile, loadSongs]);
+
+    const loadComments = useCallback(async () => {
+        if (!profile?.profile?.id) return;
+        setLoadingComments(true);
+        try {
+            const res = await TapestryComments.getByProfile(wallet);
+            setComments(res.data?.comments ?? []);
+        } catch {
+            setComments([]);
+        } finally {
+            setLoadingComments(false);
+        }
+    }, [wallet, profile]);
+
+    useEffect(() => {
+        if (activeTab === "COMMENTS") loadComments();
+    }, [activeTab, loadComments]);
 
     useEffect(() => {
         checkFollowing();
@@ -211,6 +237,35 @@ export default function ProfilePage() {
             setShowEdit(false);
         } finally {
             setEditSaving(false);
+        }
+    }
+
+    async function handlePostComment(e: React.FormEvent) {
+        e.preventDefault();
+        if (!myWallet || !commentText.trim() || postingComment) return;
+        setPostingComment(true);
+        try {
+            const myProfRes = await TapestryProfiles.getByWallet(myWallet);
+            const myProfId = myProfRes.data?.profile?.id;
+            if (!myProfId) throw new Error("Could not find your profile. Please create a username in Dashboard settings.");
+
+            await TapestryComments.addProfileComment(wallet, myProfId, commentText.trim());
+            setCommentText("");
+            await loadComments();
+        } catch (e: any) {
+            alert(e.message);
+        } finally {
+            setPostingComment(false);
+        }
+    }
+
+    async function handleDeleteComment(commentId: string) {
+        if (!confirm("Delete this comment?")) return;
+        try {
+            await TapestryComments.delete(commentId);
+            await loadComments();
+        } catch (e: any) {
+            alert(e.message);
         }
     }
 
@@ -485,51 +540,185 @@ export default function ProfilePage() {
                         </div>
                     )}
 
-                    {/* Songs */}
-                    <h2
-                        style={{
-                            fontFamily: "var(--font-display)",
-                            fontSize: "1.3rem",
-                            marginBottom: 24,
-                        }}
-                    >
-                        Songs
-                    </h2>
-                    {loadingSongs ? (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20, paddingBottom: 80 }}>
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} className="skeleton" style={{ height: 260, borderRadius: 20 }} />
-                            ))}
+                    {/* Tabs Navigation */}
+                    <div style={{ display: "flex", gap: 32, borderBottom: "1px solid var(--border)", marginBottom: 32 }}>
+                        {[
+                            { id: "SONGS", label: "Songs" },
+                            { id: "COMMENTS", label: "Comments" },
+                        ].map((t) => (
+                            <button
+                                key={t.id}
+                                onClick={() => setActiveTab(t.id as any)}
+                                style={{
+                                    background: "none",
+                                    border: "none",
+                                    padding: "0 0 16px 0",
+                                    fontSize: "1.1rem",
+                                    fontWeight: 700,
+                                    fontFamily: "var(--font-display)",
+                                    color: activeTab === t.id ? "var(--text)" : "var(--muted)",
+                                    borderBottom: activeTab === t.id ? "2px solid #ec4899" : "2px solid transparent",
+                                    cursor: "pointer",
+                                    transition: "all 0.2s",
+                                }}
+                            >
+                                {t.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {activeTab === "SONGS" && (
+                        <div>
+                            {loadingSongs ? (
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20, paddingBottom: 80 }}>
+                                    {[1, 2, 3].map((i) => (
+                                        <div key={i} className="skeleton" style={{ height: 260, borderRadius: 20 }} />
+                                    ))}
+                                </div>
+                            ) : songs.length === 0 ? (
+                                <div className="glass" style={{ padding: "56px 40px", textAlign: "center", marginBottom: 80 }}>
+                                    <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
+                                    <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs yet</h3>
+                                    <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                                        {isSelf ? "Head to the Dashboard to create your first song." : "This artist hasn't published any songs yet."}
+                                    </p>
+                                </div>
+                            ) : (
+                                <div
+                                    style={{
+                                        display: "grid",
+                                        gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+                                        gap: 20,
+                                        paddingBottom: 80,
+                                    }}
+                                >
+                                    {songs.map((s) => (
+                                        <SongCard
+                                            key={s.id}
+                                            id={s.id}
+                                            title={s.title}
+                                            ownerWallet={wallet}
+                                            ownerName={username}
+                                            tapestryUsername={username}
+                                            contributorCount={s.splits?.length ?? 0}
+                                            status={s.status}
+                                        />
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                    ) : songs.length === 0 ? (
-                        <div className="glass" style={{ padding: "56px 40px", textAlign: "center", marginBottom: 80 }}>
-                            <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
-                            <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs yet</h3>
-                            <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-                                {isSelf ? "Head to the Dashboard to create your first song." : "This artist hasn't published any songs yet."}
-                            </p>
-                        </div>
-                    ) : (
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-                                gap: 20,
-                                paddingBottom: 80,
-                            }}
-                        >
-                            {songs.map((s) => (
-                                <SongCard
-                                    key={s.id}
-                                    id={s.id}
-                                    title={s.title}
-                                    ownerWallet={wallet}
-                                    ownerName={username}
-                                    tapestryUsername={username}
-                                    contributorCount={s.splits?.length ?? 0}
-                                    status={s.status}
-                                />
-                            ))}
+                    )}
+
+                    {activeTab === "COMMENTS" && (
+                        <div style={{ paddingBottom: 80 }}>
+                            <div className="glass" style={{ padding: 32 }}>
+                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>
+                                    Join the discussion
+                                </h3>
+
+                                <form onSubmit={handlePostComment} style={{ marginBottom: 32, display: "flex", gap: 16 }}>
+                                    <input
+                                        type="text"
+                                        value={commentText}
+                                        onChange={(e) => setCommentText(e.target.value)}
+                                        placeholder="Write a comment..."
+                                        style={{
+                                            flex: 1,
+                                            background: "var(--surface)",
+                                            border: "1px solid var(--border)",
+                                            padding: "12px 20px",
+                                            borderRadius: 100,
+                                            fontSize: "0.95rem",
+                                            color: "var(--text)",
+                                            outline: "none",
+                                        }}
+                                        disabled={!myWallet}
+                                    />
+                                    <button
+                                        type="submit"
+                                        className="btn btn-primary"
+                                        disabled={!myWallet || !commentText.trim() || postingComment}
+                                        style={{ borderRadius: 100, padding: "0 24px" }}
+                                    >
+                                        {postingComment ? "..." : "Post"}
+                                    </button>
+                                </form>
+
+                                {loadingComments ? (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                                        {[1, 2].map(i => (
+                                            <div key={i} className="skeleton" style={{ height: 80, borderRadius: 16 }} />
+                                        ))}
+                                    </div>
+                                ) : comments.length === 0 ? (
+                                    <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>
+                                        <MessageSquare size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
+                                        <p>No comments yet. Be the first!</p>
+                                    </div>
+                                ) : (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                                        {comments.map((c: any) => (
+                                            <div key={c.comment.id} style={{ display: "flex", gap: 16 }}>
+                                                <div
+                                                    style={{
+                                                        width: 40,
+                                                        height: 40,
+                                                        borderRadius: "50%",
+                                                        background: "var(--surface-hover)",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        overflow: "hidden",
+                                                        flexShrink: 0,
+                                                    }}
+                                                >
+                                                    {c.author.profileImage ? (
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img
+                                                            src={c.author.profileImage}
+                                                            alt={c.author.username}
+                                                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                                        />
+                                                    ) : (
+                                                        <UserCircle size={24} color="var(--muted)" />
+                                                    )}
+                                                </div>
+                                                <div style={{ flex: 1 }}>
+                                                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                                                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>
+                                                            @{c.author.username}
+                                                        </span>
+                                                        <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
+                                                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                                                            {new Date(c.comment.createdAt).toLocaleDateString()}
+                                                        </span>
+                                                        {myWallet && c.author.walletAddress === myWallet && (
+                                                            <button
+                                                                onClick={() => handleDeleteComment(c.comment.id)}
+                                                                style={{
+                                                                    marginLeft: "auto",
+                                                                    background: "none",
+                                                                    border: "none",
+                                                                    color: "#f87171",
+                                                                    cursor: "pointer",
+                                                                    padding: 4,
+                                                                    opacity: 0.8,
+                                                                }}
+                                                                title="Delete comment"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                    <p style={{ fontSize: "0.95rem", lineHeight: 1.5, color: "var(--text)" }}>
+                                                        {c.comment.text}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>

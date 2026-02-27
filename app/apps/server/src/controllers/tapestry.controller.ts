@@ -14,6 +14,8 @@ import {
     tapestryAddComment,
     tapestryGetComments,
     tapestryDeleteComment,
+    tapestryAddProfileComment,
+    tapestryGetProfileComments,
 } from "../services/tapestry.service";
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
@@ -210,4 +212,35 @@ export async function deleteComment(req: Request, res: Response) {
     } catch (e: any) {
         return res.status(400).json({ error: e.message });
     }
+}
+
+// ─── Profile Comments ─────────────────────────────────────────────────────────
+
+/**
+ * POST /api/v1/tapestry/profiles/:wallet/comments
+ * Body: { profileId, text }
+ */
+export async function addProfileComment(req: Request, res: Response) {
+    const { profileId, text } = req.body;
+    if (!profileId || !text)
+        return res.status(400).json({ error: "profileId and text are required" });
+
+    try {
+        const data = await tapestryAddProfileComment(profileId, req.params.wallet as string, text);
+        return res.status(201).json({ data });
+    } catch (e: any) {
+        return res.status(400).json({ error: e.message });
+    }
+}
+
+/**
+ * GET /api/v1/tapestry/profiles/:wallet/comments
+ */
+export async function getProfileComments(req: Request, res: Response) {
+    const data = await tapestryGetProfileComments(
+        req.params.wallet as string,
+        Number(req.query.limit ?? 30),
+        Number(req.query.offset ?? 0)
+    );
+    return res.json({ data });
 }

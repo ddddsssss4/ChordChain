@@ -2,12 +2,14 @@
 
 import { Navbar } from "../../../components/Navbar";
 import { TapestryBadge } from "../../../components/TapestryBadge";
+import Link from "next/link";
 import {
   Songs,
   Finalization,
   TapestryLikes,
   TapestryComments,
   TapestryProfiles,
+  TapestryFollow,
 } from "../../../lib/api";
 import { useParams, useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
@@ -16,7 +18,7 @@ import {
   useSignAndSendTransaction,
 } from "@privy-io/react-auth/solana";
 import { useEffect, useState, useCallback } from "react";
-import { Heart, Zap, Headphones, Music, Trash2 } from "lucide-react";
+import { Heart, Zap, Headphones, Music, Trash2, UserPlus, UserMinus, MessageSquare } from "lucide-react";
 import bs58 from "bs58";
 
 interface Comment {
@@ -159,6 +161,11 @@ export default function SongPage() {
 
   const [myProfile, setMyProfile] = useState<any>(null);
 
+  // Owner profile & following state
+  const [ownerProfile, setOwnerProfile] = useState<any>(null);
+  const [isFollowingOwner, setIsFollowingOwner] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+
   // Revision form
   const [showRevisionForm, setShowRevisionForm] = useState(false);
   const [revVersionName, setRevVersionName] = useState("");
@@ -249,6 +256,24 @@ export default function SongPage() {
     }
   }, [wallet]);
 
+  const loadOwnerProfile = useCallback(async () => {
+    if (!song) return;
+    const ownerWallet = song.owner?.walletAddress || song.ownerId;
+    if (!ownerWallet) return;
+    try {
+      const res = await TapestryProfiles.getByWallet(ownerWallet);
+      setOwnerProfile(res.data?.profile);
+
+      if (myProfile?.id && res.data?.profile?.id) {
+        const followRes = await TapestryFollow.getFollowing(myProfile.id);
+        const followingIds = (followRes.data?.profiles ?? []).map(
+          (p: any) => p.id
+        );
+        setIsFollowingOwner(followingIds.includes(res.data.profile.id));
+      }
+    } catch { }
+  }, [song, myProfile]);
+
   useEffect(() => {
     loadSong();
     loadLikes();
@@ -258,6 +283,27 @@ export default function SongPage() {
   useEffect(() => {
     loadMyProfile();
   }, [loadMyProfile]);
+
+  useEffect(() => {
+    loadOwnerProfile();
+  }, [loadOwnerProfile]);
+
+  async function handleToggleFollow() {
+    if (!wallet || !ownerProfile || followLoading) return;
+    const ownerWallet = song.owner?.walletAddress || song.ownerId;
+    setFollowLoading(true);
+    try {
+      if (isFollowingOwner) {
+        await TapestryFollow.unfollow(wallet, ownerWallet);
+        setIsFollowingOwner(false);
+      } else {
+        await TapestryFollow.follow(wallet, ownerWallet);
+        setIsFollowingOwner(true);
+      }
+    } finally {
+      setFollowLoading(false);
+    }
+  }
 
   async function toggleLike() {
     if (!myProfile?.id || likeLoading) return;
@@ -733,6 +779,104 @@ export default function SongPage() {
                   {song.price} SOL
                 </span>
               )}
+            </div>
+
+            {/* Owner Details Block */}
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+              <Link
+                href={`/profile/${song.owner?.walletAddress || song.ownerId}`}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  textDecoration: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    background: `linear-gradient(135deg, hsl(${(song.ownerId?.charCodeAt(0) ?? 0) % 360
+                      },70%,55%), hsl(${((song.ownerId?.charCodeAt(0) ?? 0) + 40) % 360
+                      },80%,65%))`,
+                    overflow: "hidden",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {ownerProfile?.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={ownerProfile.imageUrl}
+                      alt={song.owner?.username || "Owner"}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : null}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  <span
+                    style={{
+                      fontSize: "1.05rem",
+                      fontWeight: 600,
+                      color: "var(--text)",
+                    }}
+                  >
+                    {song.owner?.username ||
+                      (song.ownerId
+                        ? `${song.ownerId.slice(0, 4)}…${song.ownerId.slice(-4)}`
+                        : "Unknown")}
+                  </span>
+                  {ownerProfile?.username && (
+                    <TapestryBadge username={ownerProfile.username} size="sm" />
+                  )}
+                </div>
+              </Link>
+              {!isOwner && ownerProfile && (
+                <button
+                  onClick={handleToggleFollow}
+                  disabled={followLoading}
+                  style={{
+                    background: isFollowingOwner ? "rgba(255,255,255,0.1)" : "#ec4899",
+                    color: isFollowingOwner ? "var(--text)" : "#fff",
+                    border: "none",
+                    padding: "6px 14px",
+                    borderRadius: 100,
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    cursor: followLoading ? "not-allowed" : "pointer",
+                    opacity: followLoading ? 0.7 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    marginLeft: 8,
+                    transition: "all 0.2s",
+                  }}
+                >
+                  {isFollowingOwner ? (
+                    <>
+                      <UserMinus size={14} /> Unfollow
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus size={14} /> Follow
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                flexWrap: "wrap",
+                marginBottom: 20,
+              }}
+            >
               {song.status === "FINALIZED" && !isOwner && (
                 <div
                   style={{
@@ -1381,58 +1525,38 @@ export default function SongPage() {
           </div>
 
           {/* ── Comments Section (from Tapestry) ─── */}
-          <div className="glass" style={{ padding: "28px 32px" }}>
-            <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "1.1rem",
-                marginBottom: 24,
-                color: "var(--muted)",
-              }}
-            >
-              Comments
-              <span
-                style={{
-                  marginLeft: 10,
-                  fontSize: "0.8rem",
-                  color: "var(--muted)",
-                  fontFamily: "var(--font-body)",
-                  fontWeight: 400,
-                }}
-              >
-                powered by Tapestry
-              </span>
-            </h2>
+          <div className="glass" style={{ padding: 32, marginTop: 40 }}>
+            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>
+              Join the discussion
+            </h3>
 
             {/* Post comment input */}
             {myProfile ? (
-              <form
-                onSubmit={postComment}
-                style={{ display: "flex", gap: 12, marginBottom: 28 }}
-              >
+              <form onSubmit={postComment} style={{ marginBottom: 32, display: "flex", gap: 16 }}>
                 <input
                   type="text"
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Leave a comment…"
+                  placeholder="Write a comment..."
                   style={{
                     flex: 1,
                     background: "var(--surface)",
                     border: "1px solid var(--border)",
-                    borderRadius: 10,
-                    padding: "10px 14px",
+                    padding: "12px 20px",
+                    borderRadius: 100,
+                    fontSize: "0.95rem",
                     color: "var(--text)",
-                    fontSize: "0.9rem",
                     outline: "none",
                   }}
+                  disabled={posting}
                 />
                 <button
                   type="submit"
                   className="btn btn-primary"
                   disabled={posting || !commentText.trim()}
-                  style={{ flexShrink: 0 }}
+                  style={{ borderRadius: 100, padding: "0 24px" }}
                 >
-                  {posting ? "…" : "Post"}
+                  {posting ? "..." : "Post"}
                 </button>
               </form>
             ) : (
@@ -1440,7 +1564,7 @@ export default function SongPage() {
                 style={{
                   color: "var(--muted)",
                   fontSize: "0.85rem",
-                  marginBottom: 20,
+                  marginBottom: 32,
                 }}
               >
                 Connect your wallet to leave a comment.
@@ -1449,14 +1573,12 @@ export default function SongPage() {
 
             {/* Comments list */}
             {commentsLoading ? (
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: 12 }}
-              >
-                {[1, 2, 3].map((i) => (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {[1, 2].map((i) => (
                   <div
                     key={i}
                     className="skeleton"
-                    style={{ height: 56, borderRadius: 10 }}
+                    style={{ height: 80, borderRadius: 16 }}
                   />
                 ))}
               </div>
@@ -1464,44 +1586,35 @@ export default function SongPage() {
               <div
                 style={{
                   textAlign: "center",
-                  padding: "32px 0",
+                  padding: "40px 0",
                   color: "var(--muted)",
-                  fontSize: "0.9rem",
                 }}
               >
-                No comments yet. Be the first!
+                <MessageSquare size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
+                <p>No comments yet. Be the first!</p>
               </div>
             ) : (
-              <div
-                style={{ display: "flex", flexDirection: "column", gap: 14 }}
-              >
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 {comments.map((c) => (
                   <div
                     key={c.comment.id}
                     style={{
                       display: "flex",
-                      gap: 12,
-                      padding: "14px 16px",
-                      background: "var(--surface-hover)",
-                      borderRadius: 12,
-                      border: "1px solid var(--border)",
+                      gap: 16,
                     }}
                   >
                     {/* Avatar */}
                     <div
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: 40,
+                        height: 40,
                         borderRadius: "50%",
-                        background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360
-                          },70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360
-                          },80%,60%))`,
-                        flexShrink: 0,
+                        background: "var(--surface-hover)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: "0.9rem",
                         overflow: "hidden",
+                        flexShrink: 0,
                       }}
                     >
                       {c.author.profileImage ? (
@@ -1516,9 +1629,25 @@ export default function SongPage() {
                           }}
                         />
                       ) : (
-                        <Music size={18} strokeWidth={1.5} />
+                        <div
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360
+                              },70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360
+                              },80%,60%))`,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: "0.9rem",
+                            color: "rgba(255,255,255,0.8)",
+                          }}
+                        >
+                          <Music size={18} strokeWidth={1.5} />
+                        </div>
                       )}
                     </div>
+
                     <div style={{ flex: 1 }}>
                       <div
                         style={{
@@ -1528,7 +1657,7 @@ export default function SongPage() {
                           marginBottom: 4,
                         }}
                       >
-                        <span style={{ fontWeight: 600, fontSize: "0.85rem" }}>
+                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>
                           @{c.author.username}
                         </span>
                         <TapestryBadge
@@ -1537,7 +1666,7 @@ export default function SongPage() {
                           showLabel={false}
                         />
                         <span
-                          style={{ fontSize: "0.72rem", color: "var(--muted)" }}
+                          style={{ fontSize: "0.8rem", color: "var(--muted)" }}
                         >
                           {new Date(c.comment.createdAt).toLocaleDateString()}
                         </span>
@@ -1551,20 +1680,18 @@ export default function SongPage() {
                               border: "none",
                               color: "#f87171",
                               cursor: "pointer",
-                              fontSize: "0.75rem",
-                              padding: "2px 6px",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 4,
+                              padding: 4,
+                              opacity: 0.8,
                             }}
+                            title="Delete comment"
                           >
-                            <Trash2 size={12} /> Delete
+                            <Trash2 size={14} />
                           </button>
                         )}
                       </div>
                       <p
                         style={{
-                          fontSize: "0.9rem",
+                          fontSize: "0.95rem",
                           lineHeight: 1.5,
                           color: "var(--text)",
                         }}
