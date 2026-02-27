@@ -308,27 +308,29 @@ export class FinalizationService {
             price: song.price,
             buyerWallet,
         };
+    }
+
     /**
      * Confirms purchase after client signs and broadcasts buy_song transaction.
      */
     async confirmBuy(songId: string, buyerWallet: string, txSignature: string) {
-            const song = await prisma.song.findUnique({ where: { id: songId } });
-            if (!song) throw new Error("Song not found");
+        const song = await prisma.song.findUnique({ where: { id: songId } });
+        if (!song) throw new Error("Song not found");
 
-            const user = await prisma.user.findUnique({ where: { walletAddress: buyerWallet } });
-            if (!user) {
-                // Alternatively we could create the user, but standard flow assumes they exist if they connected wallet
-                throw new Error("Buyer not found in database");
-            }
-
-            return prisma.purchase.create({
-                data: {
-                    songId,
-                    userId: user.id,
-                    txSignature,
-                },
-            });
+        const user = await prisma.user.findUnique({ where: { walletAddress: buyerWallet } });
+        if (!user) {
+            // Alternatively we could create the user, but standard flow assumes they exist if they connected wallet
+            throw new Error("Buyer not found in database");
         }
-    }
 
-    export const finalizationService = new FinalizationService();
+        return prisma.purchase.create({
+            data: {
+                songId,
+                userId: user.id,
+                txSignature,
+            },
+        });
+    }
+}
+
+export const finalizationService = new FinalizationService();
