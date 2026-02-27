@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { useEffect, useState, useCallback } from "react";
 import { Music, UserCircle, MessageSquare, Trash2 } from "lucide-react";
+import { toast } from "../../../components/Toast";
 
 interface TapestryProfile {
     profile?: {
@@ -247,8 +248,9 @@ export default function ProfilePage() {
             }
             await loadProfile(); // refresh
             setShowEdit(false);
+            toast.success("Profile saved!");
         } catch (err: any) {
-            alert("Failed to save profile: " + err.message);
+            toast.error(err.message);
         } finally {
             setEditSaving(false);
         }

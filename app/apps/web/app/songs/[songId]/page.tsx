@@ -19,6 +19,7 @@ import {
 } from "@privy-io/react-auth/solana";
 import { useEffect, useState, useCallback } from "react";
 import { Heart, Zap, Headphones, Music, Trash2, UserPlus, UserMinus, MessageSquare } from "lucide-react";
+import { toast } from "../../../components/Toast";
 import bs58 from "bs58";
 
 interface Comment {
@@ -270,8 +271,9 @@ export default function SongPage() {
         username: createUsername.trim(),
       });
       await loadMyProfile();
+      toast.success("Profile created. You can now comment!");
     } catch (e: any) {
-      alert("Failed to create profile: " + e.message);
+      toast.error(e.message);
     } finally {
       setCreatingProfile(false);
     }

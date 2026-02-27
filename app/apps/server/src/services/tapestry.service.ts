@@ -38,8 +38,16 @@ export async function tapestryUpsertProfile(params: {
     });
 
     if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(`Tapestry creation failed: ${res.statusText} - ${errorText}`);
+        let errorText = await res.text();
+        try {
+            const parsed = JSON.parse(errorText);
+            if (parsed.error === "Profile already exists with different id") {
+                errorText = "The username you selected is already in use by someone else. Please choose a different one.";
+            } else if (parsed.error) {
+                errorText = parsed.error;
+            }
+        } catch (e) { } // Ignore parse errors
+        throw new Error(errorText);
     }
 
     return res.json();
@@ -98,7 +106,18 @@ export async function tapestryUpdateProfile(params: {
             }),
         }
     );
-    if (!res.ok) throw new Error("Failed to update profile");
+    if (!res.ok) {
+        let errorText = await res.text();
+        try {
+            const parsed = JSON.parse(errorText);
+            if (parsed.error === "Profile already exists with different id") {
+                errorText = "The username you selected is already in use by someone else. Please choose a different one.";
+            } else if (parsed.error) {
+                errorText = parsed.error;
+            }
+        } catch (e) { } // Ignore parse errors
+        throw new Error(errorText);
+    }
     return res.json();
 }
 
