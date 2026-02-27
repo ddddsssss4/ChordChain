@@ -74,6 +74,7 @@ export default function ProfilePage() {
     const [showEdit, setShowEdit] = useState(false);
     const [editUsername, setEditUsername] = useState("");
     const [editBio, setEditBio] = useState("");
+    const [editImageUrl, setEditImageUrl] = useState("");
     const [editSaving, setEditSaving] = useState(false);
 
     // Tabs state
@@ -221,20 +222,33 @@ export default function ProfilePage() {
     function openEditModal() {
         setEditUsername(profile?.profile?.username ?? "");
         setEditBio(profile?.profile?.bio ?? profile?.profile?.customProperties?.["bio"] ?? "");
+        setEditImageUrl(profile?.profile?.customProperties?.["profileImage"] ?? "");
         setShowEdit(true);
     }
 
     async function handleSaveProfile(e: React.FormEvent) {
         e.preventDefault();
-        if (!profile?.profile?.id || editSaving) return;
+        if (editSaving) return;
         setEditSaving(true);
         try {
-            await TapestryProfiles.update(profile.profile.id, {
-                username: editUsername.trim() || undefined,
-                bio: editBio.trim() || undefined,
-            });
+            if (profile?.profile?.id) {
+                await TapestryProfiles.update(profile.profile.id, {
+                    username: editUsername.trim() || undefined,
+                    bio: editBio.trim() || undefined,
+                    imageUrl: editImageUrl.trim() || undefined,
+                });
+            } else {
+                await TapestryProfiles.upsert({
+                    walletAddress: wallet,
+                    username: editUsername.trim(),
+                    bio: editBio.trim() || undefined,
+                    imageUrl: editImageUrl.trim() || undefined,
+                });
+            }
             await loadProfile(); // refresh
             setShowEdit(false);
+        } catch (err: any) {
+            alert("Failed to save profile: " + err.message);
         } finally {
             setEditSaving(false);
         }
@@ -504,6 +518,28 @@ export default function ProfilePage() {
                                             color: "var(--text)",
                                             fontSize: "0.95rem",
                                             outline: "none",
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                        Image URL
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={editImageUrl}
+                                        onChange={(e) => setEditImageUrl(e.target.value)}
+                                        placeholder="https://example.com/image.jpg"
+                                        style={{
+                                            width: "100%",
+                                            background: "var(--surface)",
+                                            border: "1px solid var(--border)",
+                                            borderRadius: 10,
+                                            padding: "10px 14px",
+                                            color: "var(--text)",
+                                            fontSize: "0.95rem",
+                                            outline: "none",
+                                            marginBottom: 18,
                                         }}
                                     />
                                 </div>

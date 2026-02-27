@@ -146,6 +146,10 @@ export default function SongPage() {
   const walletFromWallets = wallets[0]?.address;
   const wallet = walletFromUser || walletFromWallets || null;
 
+  // Profile Creation (if wallet exists but no profile)
+  const [createUsername, setCreateUsername] = useState("");
+  const [creatingProfile, setCreatingProfile] = useState(false);
+
   const [song, setSong] = useState<any>(null);
   const [songLoading, setSongLoading] = useState(true);
 
@@ -255,6 +259,23 @@ export default function SongPage() {
       setMyProfile(null);
     }
   }, [wallet]);
+
+  const handleCreateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wallet || !createUsername.trim() || creatingProfile) return;
+    setCreatingProfile(true);
+    try {
+      await TapestryProfiles.upsert({
+        walletAddress: wallet,
+        username: createUsername.trim(),
+      });
+      await loadMyProfile();
+    } catch (e: any) {
+      alert("Failed to create profile: " + e.message);
+    } finally {
+      setCreatingProfile(false);
+    }
+  };
 
   const loadOwnerProfile = useCallback(async () => {
     if (!song) return;
@@ -1316,7 +1337,7 @@ export default function SongPage() {
                   }}
                 >
                   <h2 style={sectionTitle}>Contributors</h2>
-                  {!isOwner && song.status !== "FINALIZED" && (
+                  {!isOwner && (
                     <button
                       className="btn btn-ghost"
                       style={{ fontSize: "0.78rem", padding: "5px 14px" }}
@@ -1404,7 +1425,7 @@ export default function SongPage() {
                         key={c.id ?? i}
                         style={{
                           display: "flex",
-                          alignItems: "center",
+                          alignItems: "flex-start",
                           gap: 12,
                           padding: "12px 14px",
                           background: "var(--surface-hover)",
@@ -1416,6 +1437,7 @@ export default function SongPage() {
                           style={{
                             width: 36,
                             height: 36,
+                            marginTop: 4,
                             borderRadius: "50%",
                             background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360
                               },70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360
@@ -1559,6 +1581,40 @@ export default function SongPage() {
                   {posting ? "..." : "Post"}
                 </button>
               </form>
+            ) : wallet ? (
+              <div style={{ marginBottom: 32, padding: "20px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 12 }}>
+                <h4 style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 8, color: "var(--text)" }}>Create a Profile to Comment</h4>
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: 16 }}>
+                  You need a username linked to your wallet before you can join the discussion.
+                </p>
+                <form onSubmit={handleCreateProfile} style={{ display: "flex", gap: 12 }}>
+                  <input
+                    type="text"
+                    value={createUsername}
+                    onChange={(e) => setCreateUsername(e.target.value)}
+                    placeholder="Choose a username..."
+                    disabled={creatingProfile}
+                    style={{
+                      flex: 1,
+                      background: "rgba(0,0,0,0.2)",
+                      border: "1px solid var(--border)",
+                      padding: "10px 16px",
+                      borderRadius: 8,
+                      fontSize: "0.9rem",
+                      color: "var(--text)",
+                      outline: "none",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={creatingProfile || !createUsername.trim()}
+                    className="btn btn-primary"
+                    style={{ padding: "0 20px", borderRadius: 8, fontSize: "0.9rem" }}
+                  >
+                    {creatingProfile ? "Creating..." : "Create"}
+                  </button>
+                </form>
+              </div>
             ) : (
               <p
                 style={{
