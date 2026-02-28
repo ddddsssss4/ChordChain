@@ -1,10 +1,40 @@
 import axios from "axios";
 
-// All Tapestry calls go through our backend proxy to avoid CORS issues.
-// The backend forwards them to api.usetapestry.dev with the API key server-side.
+// All Tapestry calls go through our backend proxy (/api/v1/tapestry/*)
+// The backend returns { data: <tapestry_response> } — we unwrap that here
+// so api.ts can re-wrap with its own { data } envelope as before.
 const BASE =
     (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1") +
     "/tapestry";
+
+/** Unwrap our backend's { data: X } envelope to get the raw Tapestry payload. */
+async function get(url: string, params?: Record<string, any>) {
+    console.log("[tapestry] GET", url, params ?? "");
+    const res = await axios.get(url, { params });
+    console.log("[tapestry] GET response", url, res.data);
+    return res.data?.data ?? res.data; // unwrap { data: X }
+}
+
+async function post(url: string, body: Record<string, any>) {
+    console.log("[tapestry] POST", url, body);
+    const res = await axios.post(url, body);
+    console.log("[tapestry] POST response", url, res.data);
+    return res.data?.data ?? res.data;
+}
+
+async function put(url: string, body: Record<string, any>) {
+    console.log("[tapestry] PUT", url, body);
+    const res = await axios.put(url, body);
+    console.log("[tapestry] PUT response", url, res.data);
+    return res.data?.data ?? res.data;
+}
+
+async function del(url: string, body?: Record<string, any>) {
+    console.log("[tapestry] DELETE", url, body ?? "");
+    const res = await axios.delete(url, { data: body });
+    console.log("[tapestry] DELETE response", url, res.data);
+    return res.data?.data ?? res.data;
+}
 
 // ─── Profiles ────────────────────────────────────────────────────────────────
 
@@ -14,20 +44,15 @@ export async function upsertProfile(params: {
     bio?: string;
     imageUrl?: string;
 }) {
-    const { data } = await axios.post(`${BASE}/profiles/upsert`, params);
-    return data;
+    return post(`${BASE}/profiles/upsert`, params);
 }
 
 export async function getProfileByWallet(walletAddress: string) {
-    const { data } = await axios.get(`${BASE}/profiles`, {
-        params: { walletAddress },
-    });
-    return data;
+    return get(`${BASE}/profiles`, { walletAddress });
 }
 
 export async function getProfileByUsername(username: string) {
-    const { data } = await axios.get(`${BASE}/profiles/u/${username}`);
-    return data;
+    return get(`${BASE}/profiles/u/${username}`);
 }
 
 export async function updateProfile(params: {
@@ -37,61 +62,39 @@ export async function updateProfile(params: {
     imageUrl?: string;
 }) {
     const { profileId, ...body } = params;
-    const { data } = await axios.put(`${BASE}/profiles/${profileId}`, body);
-    return data;
+    return put(`${BASE}/profiles/${profileId}`, body);
 }
 
 // ─── Followers ────────────────────────────────────────────────────────────────
 
 export async function follow(followerWallet: string, followedWallet: string) {
-    const { data } = await axios.post(`${BASE}/followers/add`, {
-        followerWallet,
-        followedWallet,
-    });
-    return data;
+    return post(`${BASE}/followers/add`, { followerWallet, followedWallet });
 }
 
 export async function unfollow(followerWallet: string, followedWallet: string) {
-    const { data } = await axios.post(`${BASE}/followers/remove`, {
-        followerWallet,
-        followedWallet,
-    });
-    return data;
+    return post(`${BASE}/followers/remove`, { followerWallet, followedWallet });
 }
 
 export async function getFollowers(profileId: string) {
-    const { data } = await axios.get(
-        `${BASE}/profiles/${profileId}/followers`
-    );
-    return data;
+    return get(`${BASE}/profiles/${profileId}/followers`);
 }
 
 export async function getFollowing(profileId: string) {
-    const { data } = await axios.get(
-        `${BASE}/profiles/${profileId}/following`
-    );
-    return data;
+    return get(`${BASE}/profiles/${profileId}/following`);
 }
 
 // ─── Likes ────────────────────────────────────────────────────────────────────
 
 export async function likeSong(profileId: string, songId: string) {
-    const { data } = await axios.post(`${BASE}/songs/${songId}/likes`, {
-        profileId,
-    });
-    return data;
+    return post(`${BASE}/songs/${songId}/likes`, { profileId });
 }
 
 export async function unlikeSong(profileId: string, songId: string) {
-    const { data } = await axios.delete(`${BASE}/songs/${songId}/likes`, {
-        data: { profileId },
-    });
-    return data;
+    return del(`${BASE}/songs/${songId}/likes`, { profileId });
 }
 
 export async function getLikes(songId: string) {
-    const { data } = await axios.get(`${BASE}/songs/${songId}/likes`);
-    return data;
+    return get(`${BASE}/songs/${songId}/likes`);
 }
 
 // ─── Comments ─────────────────────────────────────────────────────────────────
@@ -101,16 +104,11 @@ export async function addSongComment(
     songId: string,
     text: string
 ) {
-    const { data } = await axios.post(`${BASE}/songs/${songId}/comments`, {
-        profileId,
-        text,
-    });
-    return data;
+    return post(`${BASE}/songs/${songId}/comments`, { profileId, text });
 }
 
 export async function getSongComments(songId: string) {
-    const { data } = await axios.get(`${BASE}/songs/${songId}/comments`);
-    return data;
+    return get(`${BASE}/songs/${songId}/comments`);
 }
 
 export async function addProfileComment(
@@ -118,21 +116,16 @@ export async function addProfileComment(
     targetWallet: string,
     text: string
 ) {
-    const { data } = await axios.post(
-        `${BASE}/profiles/${targetWallet}/comments`,
-        { profileId, text }
-    );
-    return data;
+    return post(`${BASE}/profiles/${targetWallet}/comments`, {
+        profileId,
+        text,
+    });
 }
 
 export async function getProfileComments(targetWallet: string) {
-    const { data } = await axios.get(
-        `${BASE}/profiles/${targetWallet}/comments`
-    );
-    return data;
+    return get(`${BASE}/profiles/${targetWallet}/comments`);
 }
 
 export async function deleteComment(commentId: string) {
-    const { data } = await axios.delete(`${BASE}/comments/${commentId}`);
-    return data;
+    return del(`${BASE}/comments/${commentId}`);
 }

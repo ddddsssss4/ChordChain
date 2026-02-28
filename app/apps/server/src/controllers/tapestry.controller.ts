@@ -29,22 +29,24 @@ export async function upsertProfile(req: Request, res: Response) {
         return res.status(400).json({ error: "walletAddress is required" });
 
     try {
+        const payload = {
+            walletAddress,
+            username: username || walletAddress.slice(0, 8),
+            bio,
+            blockchain: "SOLANA",
+            execution: "FAST_UNCONFIRMED",
+            ...(imageUrl ? { properties: [{ key: "profileImage", value: imageUrl }] } : {}),
+        };
+        console.log("[tapestry:upsert] sending:", JSON.stringify(payload));
         const { data } = await axios.post(
             `${BASE}/profiles/findOrCreate`,
-            {
-                walletAddress,
-                username: username || walletAddress.slice(0, 8),
-                bio,
-                blockchain: "SOLANA",
-                execution: "FAST_UNCONFIRMED",
-                ...(imageUrl
-                    ? { properties: [{ key: "profileImage", value: imageUrl }] }
-                    : {}),
-            },
+            payload,
             { params: params() }
         );
+        console.log("[tapestry:upsert] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
+        console.error("[tapestry:upsert] error:", e?.response?.data ?? e.message);
         return tapestryError(res, e);
     }
 }
@@ -59,11 +61,14 @@ export async function getProfile(req: Request, res: Response) {
         return res.status(400).json({ error: "walletAddress is required" });
 
     try {
+        console.log("[tapestry:getProfile] walletAddress:", walletAddress);
         const { data } = await axios.get(`${BASE}/profiles/`, {
             params: { walletAddress, ...params() },
         });
+        console.log("[tapestry:getProfile] raw Tapestry response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
+        console.error("[tapestry:getProfile] error:", e?.response?.status, e?.response?.data ?? e.message);
         if (e?.response?.status === 404) return res.status(404).json({ data: null });
         return tapestryError(res, e);
     }
@@ -97,14 +102,16 @@ export async function updateProfile(req: Request, res: Response) {
         if (username) body.username = username;
         if (bio) body.bio = bio;
         if (imageUrl) body.properties = [{ key: "profileImage", value: imageUrl }];
-
+        console.log("[tapestry:updateProfile] profileId:", req.params.profileId, "body:", JSON.stringify(body));
         const { data } = await axios.put(
             `${BASE}/profiles/${req.params.profileId}`,
             body,
             { params: params() }
         );
+        console.log("[tapestry:updateProfile] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
+        console.error("[tapestry:updateProfile] error:", e?.response?.data ?? e.message);
         return tapestryError(res, e);
     }
 }
@@ -278,6 +285,7 @@ export async function addSongComment(req: Request, res: Response) {
         return res.status(400).json({ error: "profileId and text are required" });
 
     try {
+        console.log("[tapestry:addSongComment] songId:", req.params.songId, "profileId:", profileId);
         const { data } = await axios.post(
             `${BASE}/comments`,
             {
@@ -289,8 +297,10 @@ export async function addSongComment(req: Request, res: Response) {
             },
             { params: params() }
         );
+        console.log("[tapestry:addSongComment] response:", JSON.stringify(data));
         return res.status(201).json({ data });
     } catch (e: any) {
+        console.error("[tapestry:addSongComment] error:", e?.response?.data ?? e.message);
         return tapestryError(res, e);
     }
 }
