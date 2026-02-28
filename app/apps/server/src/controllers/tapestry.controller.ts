@@ -149,7 +149,7 @@ export async function follow(req: Request, res: Response) {
             execution: "FAST_UNCONFIRMED",
         };
         console.log("[tapestry:follow] sending:", JSON.stringify(payload));
-        const { data } = await axios.post(`${BASE}/followers`, payload, { params: params() });
+        const { data } = await axios.post(`${BASE}/followers/add`, payload, { params: params() });
         console.log("[tapestry:follow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
@@ -175,7 +175,7 @@ export async function unfollow(req: Request, res: Response) {
             execution: "FAST_UNCONFIRMED",
         };
         console.log("[tapestry:unfollow] sending:", JSON.stringify(payload));
-        const { data } = await axios.delete(`${BASE}/followers`, { data: payload, params: params() });
+        const { data } = await axios.post(`${BASE}/followers/remove`, payload, { params: params() });
         console.log("[tapestry:unfollow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
