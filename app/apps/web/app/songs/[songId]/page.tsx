@@ -337,7 +337,7 @@ export default function SongPage() {
         setLiked(false);
         setLikeCount((c) => Math.max(0, c - 1));
       } else {
-        await TapestryLikes.like(songId, myProfile.id);
+        await TapestryLikes.like(songId, myProfile.id, song?.title);
         setLiked(true);
         setLikeCount((c) => c + 1);
       }
@@ -351,7 +351,7 @@ export default function SongPage() {
     if (!myProfile?.id || !commentText.trim() || posting) return;
     setPosting(true);
     try {
-      await TapestryComments.add(songId, myProfile.id, commentText.trim());
+      await TapestryComments.add(songId, myProfile.id, commentText.trim(), song?.title);
       setCommentText("");
       await loadComments();
     } finally {

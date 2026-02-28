@@ -219,14 +219,43 @@ export async function getFollowing(req: Request, res: Response) {
 const songContentId = (songId: string) => `chordchain:song:${songId}`;
 
 /**
+ * Ensure a song exists as a content node in Tapestry before liking/commenting.
+ * Tapestry requires content to be registered before edges (likes, comments) can be created.
+ * Required: profileId (the song uploader), songId, songTitle
+ */
+async function ensureSongContent(
+    profileId: string,
+    songId: string,
+    songTitle: string
+): Promise<void> {
+    const id = songContentId(songId);
+    await axios.post(
+        `${BASE}/contents/findOrCreate`,
+        {
+            id,
+            name: songTitle || songId,
+            profileId,
+            properties: [{ key: "title", value: songTitle || songId }],
+            blockchain: "SOLANA",
+            execution: "FAST_UNCONFIRMED",
+        },
+        { params: params() }
+    );
+    console.log("[tapestry:ensureSongContent] registered:", id);
+}
+
+/**
  * POST /api/tapestry/songs/:songId/likes
- * Required: profileId (body)
+ * Required: profileId, songTitle (body)
  */
 export async function likeSong(req: Request, res: Response) {
-    const { profileId } = req.body;
+    const { profileId, songTitle } = req.body;
     if (!profileId) return res.status(400).json({ error: "profileId is required" });
 
     try {
+        // Ensure the song content node exists in Tapestry first
+        await ensureSongContent(profileId, req.params.songId as string, songTitle ?? req.params.songId);
+
         const { data } = await axios.post(
             `${BASE}/likes`,
             {
@@ -292,13 +321,17 @@ export async function getLikes(req: Request, res: Response) {
 /**
  * POST /api/tapestry/songs/:songId/comments
  * Required: profileId, text (body)
+ * Optional: songTitle (body) — used to register the song in Tapestry if needed
  */
 export async function addSongComment(req: Request, res: Response) {
-    const { profileId, text } = req.body;
+    const { profileId, text, songTitle } = req.body;
     if (!profileId || !text)
         return res.status(400).json({ error: "profileId and text are required" });
 
     try {
+        // Ensure the song content node exists in Tapestry first
+        await ensureSongContent(profileId, req.params.songId as string, songTitle ?? req.params.songId);
+
         console.log("[tapestry:addSongComment] songId:", req.params.songId, "profileId:", profileId);
         const { data } = await axios.post(
             `${BASE}/comments`,

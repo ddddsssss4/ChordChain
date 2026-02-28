@@ -298,7 +298,7 @@ export default function ProfilePage() {
 
     const username = profile?.profile?.username;
     const bio = profile?.profile?.bio ?? profile?.profile?.customProperties?.["bio"];
-    const profileImage = (profile?.profile as any)?.image ?? profile?.profile?.profileImage ?? null;
+    const profileImage = profile?.profile?.profileImage ?? (profile?.profile as any)?.image ?? null;
     const followers = profile?.socialCounts?.followers ?? 0;
     const following = profile?.socialCounts?.following ?? 0;
 

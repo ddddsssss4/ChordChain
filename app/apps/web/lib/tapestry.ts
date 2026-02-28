@@ -83,8 +83,8 @@ export async function getFollowing(profileId: string) {
 
 // ─── Likes ────────────────────────────────────────────────────────────────────
 
-export async function likeSong(profileId: string, songId: string) {
-    return post(`${BASE}/songs/${songId}/likes`, { profileId });
+export async function likeSong(profileId: string, songId: string, songTitle?: string) {
+    return post(`${BASE}/songs/${songId}/likes`, { profileId, songTitle });
 }
 
 export async function unlikeSong(profileId: string, songId: string) {
@@ -100,9 +100,10 @@ export async function getLikes(songId: string) {
 export async function addSongComment(
     profileId: string,
     songId: string,
-    text: string
+    text: string,
+    songTitle?: string
 ) {
-    return post(`${BASE}/songs/${songId}/comments`, { profileId, text });
+    return post(`${BASE}/songs/${songId}/comments`, { profileId, text, songTitle });
 }
 
 export async function getSongComments(songId: string) {

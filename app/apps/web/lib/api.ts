@@ -179,8 +179,8 @@ export const TapestryFollow = {
 // ─── Tapestry Likes ────────────────────────────────────────────────────────────
 
 export const TapestryLikes = {
-    like: (songId: string, profileId: string) =>
-        Tapestry.likeSong(profileId, songId).then((data) => ({ data })),
+    like: (songId: string, profileId: string, songTitle?: string) =>
+        Tapestry.likeSong(profileId, songId, songTitle).then((data) => ({ data })),
     unlike: (songId: string, profileId: string) =>
         Tapestry.unlikeSong(profileId, songId).then((data) => ({ data })),
     getForSong: (songId: string) =>
@@ -190,8 +190,8 @@ export const TapestryLikes = {
 // ─── Tapestry Comments ─────────────────────────────────────────────────────────
 
 export const TapestryComments = {
-    add: (songId: string, profileId: string, text: string) =>
-        Tapestry.addSongComment(profileId, songId, text).then((data) => ({ data })),
+    add: (songId: string, profileId: string, text: string, songTitle?: string) =>
+        Tapestry.addSongComment(profileId, songId, text, songTitle).then((data) => ({ data })),
     getBySong: (songId: string) =>
         Tapestry.getSongComments(songId).then((data) => ({ data })),
     addProfileComment: (wallet: string, profileId: string, text: string) =>
