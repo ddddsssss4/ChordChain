@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useFundWallet, useExportWallet } from "@privy-io/react-auth/solana";
 import { clsx } from "clsx";
@@ -52,16 +51,42 @@ export function Navbar() {
                     : "1px solid rgba(255,255,255,0.06)",
             }}
         >
-            {/* Logo */}
+            {/* Logo — inline SVG, always transparent */}
             <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-                <Image
-                    src="/logo.png"
-                    alt="ChordChain"
-                    width={160}
-                    height={40}
-                    style={{ objectFit: "contain", height: 38, width: "auto" }}
-                    priority
-                />
+                <svg width="180" height="44" viewBox="0 0 180 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="cc-grad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#facc15" />
+                            <stop offset="50%" stopColor="#f97316" />
+                            <stop offset="100%" stopColor="#ec4899" />
+                        </linearGradient>
+                    </defs>
+                    {/* Hexagon shape */}
+                    <polygon
+                        points="28,6 38,11 38,23 28,28 18,23 18,11"
+                        fill="url(#cc-grad)"
+                        opacity="0.95"
+                    />
+                    {/* Circle overlapping bottom-left */}
+                    <circle cx="14" cy="30" r="8" fill="url(#cc-grad)" />
+                    {/* Inner cutout on hexagon to make link/chain feel */}
+                    <polygon
+                        points="28,12 35,16 35,22 28,26 21,22 21,16"
+                        fill="rgba(15,10,30,0.55)"
+                    />
+                    {/* Text: ChordChain */}
+                    <text
+                        x="52"
+                        y="30"
+                        fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+                        fontWeight="800"
+                        fontSize="22"
+                        fill="url(#cc-grad)"
+                        letterSpacing="-0.5"
+                    >
+                        ChordChain
+                    </text>
+                </svg>
             </Link>
 
             {/* Links */}
