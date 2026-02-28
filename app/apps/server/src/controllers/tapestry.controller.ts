@@ -134,7 +134,7 @@ export async function updateProfile(req: Request, res: Response) {
 
 /**
  * POST /api/tapestry/followers/add
- * Required: followerWallet, followedWallet
+ * Uses POST /followers on Tapestry (the /followers/add endpoint returns 400)
  */
 export async function follow(req: Request, res: Response) {
     const { followerWallet, followedWallet } = req.body;
@@ -142,25 +142,29 @@ export async function follow(req: Request, res: Response) {
         return res.status(400).json({ error: "followerWallet and followedWallet are required" });
 
     try {
+        const payload = {
+            followerWalletAddress: followerWallet,
+            followedWalletAddress: followedWallet,
+            blockchain: "SOLANA",
+            execution: "FAST_UNCONFIRMED",
+        };
+        console.log("[tapestry:follow] sending:", JSON.stringify(payload));
         const { data } = await axios.post(
-            `${BASE}/followers/add`,
-            {
-                followerWalletAddress: followerWallet,
-                followedWalletAddress: followedWallet,
-                blockchain: "SOLANA",
-                execution: "FAST_UNCONFIRMED",
-            },
+            `${BASE}/followers`,
+            payload,
             { params: params() }
         );
+        console.log("[tapestry:follow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
+        console.error("[tapestry:follow] error:", e?.response?.status, JSON.stringify(e?.response?.data));
         return tapestryError(res, e);
     }
 }
 
 /**
  * POST /api/tapestry/followers/remove
- * Required: followerWallet, followedWallet
+ * Uses DELETE /followers on Tapestry
  */
 export async function unfollow(req: Request, res: Response) {
     const { followerWallet, followedWallet } = req.body;
@@ -168,18 +172,21 @@ export async function unfollow(req: Request, res: Response) {
         return res.status(400).json({ error: "followerWallet and followedWallet are required" });
 
     try {
-        const { data } = await axios.post(
-            `${BASE}/followers/remove`,
-            {
-                followerWalletAddress: followerWallet,
-                followedWalletAddress: followedWallet,
-                blockchain: "SOLANA",
-                execution: "FAST_UNCONFIRMED",
-            },
-            { params: params() }
-        );
+        const payload = {
+            followerWalletAddress: followerWallet,
+            followedWalletAddress: followedWallet,
+            blockchain: "SOLANA",
+            execution: "FAST_UNCONFIRMED",
+        };
+        console.log("[tapestry:unfollow] sending:", JSON.stringify(payload));
+        const { data } = await axios.delete(`${BASE}/followers`, {
+            data: payload,
+            params: params(),
+        });
+        console.log("[tapestry:unfollow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
+        console.error("[tapestry:unfollow] error:", e?.response?.status, JSON.stringify(e?.response?.data));
         return tapestryError(res, e);
     }
 }
