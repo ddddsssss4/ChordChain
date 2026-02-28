@@ -1,3 +1,5 @@
+import * as Tapestry from "./tapestry";
+
 const API_BASE =
     process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 
@@ -148,87 +150,54 @@ export const Finalization = {
 };
 
 // ─── Tapestry Profiles ─────────────────────────────────────────────────────────
+// All calls go directly to Tapestry API via tapestry.ts (no server proxy)
 
 export const TapestryProfiles = {
-    upsert: (body: {
-        walletAddress: string;
-        username: string;
-        bio?: string;
-        imageUrl?: string;
-    }) =>
-        request<{ data: any }>("/tapestry/profiles", {
-            method: "POST",
-            body: JSON.stringify(body),
-        }),
+    upsert: (body: { walletAddress: string; username: string; bio?: string; imageUrl?: string }) =>
+        Tapestry.upsertProfile(body).then((data) => ({ data })),
     getByWallet: (wallet: string) =>
-        request<{ data: any }>(`/tapestry/profiles/${wallet}`),
+        Tapestry.getProfileByWallet(wallet).then((data) => ({ data })),
     getByUsername: (username: string) =>
-        request<{ data: any }>(`/tapestry/profiles/u/${username}`),
-    update: (
-        profileId: string,
-        body: { username?: string; bio?: string; imageUrl?: string }
-    ) =>
-        request<{ data: any }>(`/tapestry/profiles/${profileId}`, {
-            method: "PATCH",
-            body: JSON.stringify(body),
-        }),
+        Tapestry.getProfileByUsername(username).then((data) => ({ data })),
+    update: (profileId: string, body: { username?: string; bio?: string; imageUrl?: string }) =>
+        Tapestry.updateProfile({ profileId, ...body }).then((data) => ({ data })),
 };
 
 // ─── Tapestry Social ───────────────────────────────────────────────────────────
 
 export const TapestryFollow = {
     follow: (followerWallet: string, followedWallet: string) =>
-        request<{ data: any }>("/tapestry/follow", {
-            method: "POST",
-            body: JSON.stringify({ followerWallet, followedWallet }),
-        }),
+        Tapestry.follow(followerWallet, followedWallet).then((data) => ({ data })),
     unfollow: (followerWallet: string, followedWallet: string) =>
-        request<{ data: any }>("/tapestry/unfollow", {
-            method: "POST",
-            body: JSON.stringify({ followerWallet, followedWallet }),
-        }),
+        Tapestry.unfollow(followerWallet, followedWallet).then((data) => ({ data })),
     getFollowers: (profileId: string) =>
-        request<{ data: any }>(`/tapestry/profiles/${profileId}/followers`),
+        Tapestry.getFollowers(profileId).then((data) => ({ data })),
     getFollowing: (profileId: string) =>
-        request<{ data: any }>(`/tapestry/profiles/${profileId}/following`),
+        Tapestry.getFollowing(profileId).then((data) => ({ data })),
 };
 
 // ─── Tapestry Likes ────────────────────────────────────────────────────────────
 
 export const TapestryLikes = {
     like: (songId: string, profileId: string) =>
-        request<{ data: any }>(`/tapestry/songs/${songId}/likes`, {
-            method: "POST",
-            body: JSON.stringify({ profileId }),
-        }),
+        Tapestry.likeSong(profileId, songId).then((data) => ({ data })),
     unlike: (songId: string, profileId: string) =>
-        request<{ data: any }>(`/tapestry/songs/${songId}/likes`, {
-            method: "DELETE",
-            body: JSON.stringify({ profileId }),
-        }),
+        Tapestry.unlikeSong(profileId, songId).then((data) => ({ data })),
     getForSong: (songId: string) =>
-        request<{ data: any }>(`/tapestry/songs/${songId}/likes`),
+        Tapestry.getLikes(songId).then((data) => ({ data })),
 };
 
 // ─── Tapestry Comments ─────────────────────────────────────────────────────────
 
 export const TapestryComments = {
     add: (songId: string, profileId: string, text: string) =>
-        request<{ data: any }>(`/tapestry/songs/${songId}/comments`, {
-            method: "POST",
-            body: JSON.stringify({ profileId, text }),
-        }),
+        Tapestry.addSongComment(profileId, songId, text).then((data) => ({ data })),
     getBySong: (songId: string) =>
-        request<{ data: any }>(`/tapestry/songs/${songId}/comments`),
+        Tapestry.getSongComments(songId).then((data) => ({ data })),
     addProfileComment: (wallet: string, profileId: string, text: string) =>
-        request<{ data: any }>(`/tapestry/profiles/${wallet}/comments`, {
-            method: "POST",
-            body: JSON.stringify({ profileId, text }),
-        }),
+        Tapestry.addProfileComment(profileId, wallet, text).then((data) => ({ data })),
     getByProfile: (wallet: string) =>
-        request<{ data: any }>(`/tapestry/profiles/${wallet}/comments`),
+        Tapestry.getProfileComments(wallet).then((data) => ({ data })),
     delete: (commentId: string) =>
-        request<{ data: any }>(`/tapestry/comments/${commentId}`, {
-            method: "DELETE",
-        }),
+        Tapestry.deleteComment(commentId).then((data) => ({ data })),
 };
