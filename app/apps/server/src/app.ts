@@ -21,13 +21,11 @@ app.get("/health", (req: Request, res: Response) => {
 import userRouter from "./routes/user.routes";
 import songRouter from "./routes/song.routes";
 import finalizationRouter from "./routes/finalization.routes";
-import tapestryRouter from "./routes/tapestry.routes";
 
 // v1 Routes 
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/songs", songRouter);
 app.use("/api/v1/songs", finalizationRouter);
-app.use("/api/v1/tapestry", tapestryRouter);
 
 // Fallback route
 app.use((req: Request, res: Response) => {

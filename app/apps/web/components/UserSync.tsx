@@ -39,7 +39,7 @@ export function UserSync() {
 
         TapestryProfiles.upsert({
             walletAddress: wallet,
-            username,
+            username:user.google?.name ?? "",
         }).catch(() => { });
     }, [ready, authenticated, user]);
 
