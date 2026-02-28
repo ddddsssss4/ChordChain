@@ -53,7 +53,8 @@ export async function upsertProfile(req: Request, res: Response) {
 
 /**
  * GET /api/tapestry/profiles?walletAddress=...
- * Required: walletAddress (query)
+ * Tapestry returns a paginated list — we extract the first match and
+ * normalize to { profile, socialCounts, wallet } for the frontend.
  */
 export async function getProfile(req: Request, res: Response) {
     const { walletAddress } = req.query;
@@ -65,8 +66,20 @@ export async function getProfile(req: Request, res: Response) {
         const { data } = await axios.get(`${BASE}/profiles/`, {
             params: { walletAddress, ...params() },
         });
-        console.log("[tapestry:getProfile] raw Tapestry response:", JSON.stringify(data));
-        return res.json({ data });
+        console.log("[tapestry:getProfile] profiles[0]:", JSON.stringify(data?.profiles?.[0]));
+
+        // Tapestry returns a paginated list — pick the first result
+        const entry = data?.profiles?.[0];
+        if (!entry) return res.status(404).json({ data: null });
+
+        // Normalize: { profile, socialCounts, wallet }
+        return res.json({
+            data: {
+                profile: entry.profile,
+                socialCounts: entry.socialCounts,
+                wallet: entry.wallet,
+            },
+        });
     } catch (e: any) {
         console.error("[tapestry:getProfile] error:", e?.response?.status, e?.response?.data ?? e.message);
         if (e?.response?.status === 404) return res.status(404).json({ data: null });
@@ -76,13 +89,14 @@ export async function getProfile(req: Request, res: Response) {
 
 /**
  * GET /api/tapestry/profiles/u/:username
- * Required: username (param)
  */
 export async function getProfileByUsername(req: Request, res: Response) {
     try {
+        console.log("[tapestry:getProfileByUsername] username:", req.params.username);
         const { data } = await axios.get(`${BASE}/profiles/${req.params.username}`, {
             params: params(),
         });
+        console.log("[tapestry:getProfileByUsername] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
         if (e?.response?.status === 404) return res.status(404).json({ data: null });
