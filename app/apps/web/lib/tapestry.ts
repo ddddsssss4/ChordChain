@@ -1,324 +1,138 @@
 import axios from "axios";
 
-const BASE = "https://api.usetapestry.dev/api/v1";
-const apiKey = () => process.env.NEXT_PUBLIC_TAPESTRY_API_KEY ?? "";
+// All Tapestry calls go through our backend proxy to avoid CORS issues.
+// The backend forwards them to api.usetapestry.dev with the API key server-side.
+const BASE =
+    (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1") +
+    "/tapestry";
 
 // ─── Profiles ────────────────────────────────────────────────────────────────
 
-/**
- * Find or create a Tapestry profile tied to a Solana wallet.
- * Call this immediately after a user connects their wallet.
- */
 export async function upsertProfile(params: {
     walletAddress: string;
     username: string;
     bio?: string;
     imageUrl?: string;
 }) {
-    const { data } = await axios.post(
-        `${BASE}/profiles/findOrCreate`,
-        {
-            walletAddress: params.walletAddress,
-            username: params.username,
-            bio: params.bio,
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-            properties: params.imageUrl
-                ? [{ key: "profileImage", value: params.imageUrl }]
-                : [],
-        },
-        { params: { apiKey: apiKey() } }
-    );
+    const { data } = await axios.post(`${BASE}/profiles/upsert`, params);
     return data;
 }
 
-/**
- * Get a profile by wallet address.
- * Returns { profile, socialCounts } or null if not found.
- */
 export async function getProfileByWallet(walletAddress: string) {
-    try {
-        const { data } = await axios.get(`${BASE}/profiles/`, {
-            params: { walletAddress, apiKey: apiKey() },
-        });
-        return data ?? null;
-    } catch {
-        return null;
-    }
+    const { data } = await axios.get(`${BASE}/profiles`, {
+        params: { walletAddress },
+    });
+    return data;
 }
 
-/**
- * Get a profile by username.
- */
 export async function getProfileByUsername(username: string) {
-    try {
-        const { data } = await axios.get(`${BASE}/profiles/${username}`, {
-            params: { apiKey: apiKey() },
-        });
-        return data ?? null;
-    } catch {
-        return null;
-    }
+    const { data } = await axios.get(`${BASE}/profiles/u/${username}`);
+    return data;
 }
 
-/**
- * Update a Tapestry profile (username, bio, image).
- */
 export async function updateProfile(params: {
     profileId: string;
     username?: string;
     bio?: string;
     imageUrl?: string;
 }) {
-    const body: Record<string, any> = {};
-    if (params.username) body.username = params.username;
-    if (params.bio) body.bio = params.bio;
-    if (params.imageUrl)
-        body.properties = [{ key: "profileImage", value: params.imageUrl }];
-
-    const { data } = await axios.put(
-        `${BASE}/profiles/${params.profileId}`,
-        body,
-        { params: { apiKey: apiKey() } }
-    );
+    const { profileId, ...body } = params;
+    const { data } = await axios.put(`${BASE}/profiles/${profileId}`, body);
     return data;
 }
 
-// ─── Followers / Following ────────────────────────────────────────────────────
+// ─── Followers ────────────────────────────────────────────────────────────────
 
-/**
- * Follow a user.
- */
 export async function follow(followerWallet: string, followedWallet: string) {
-    const { data } = await axios.post(
-        `${BASE}/followers/add`,
-        {
-            followerWalletAddress: followerWallet,
-            followedWalletAddress: followedWallet,
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        { params: { apiKey: apiKey() } }
-    );
-    return data;
-}
-
-/**
- * Unfollow a user.
- */
-export async function unfollow(followerWallet: string, followedWallet: string) {
-    const { data } = await axios.post(
-        `${BASE}/followers/remove`,
-        {
-            followerWalletAddress: followerWallet,
-            followedWalletAddress: followedWallet,
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        { params: { apiKey: apiKey() } }
-    );
-    return data;
-}
-
-/**
- * Get followers list for a profile.
- */
-export async function getFollowers(profileId: string, limit = 20, offset = 0) {
-    try {
-        const { data } = await axios.get(`${BASE}/profiles/${profileId}/followers`, {
-            params: { limit, offset, apiKey: apiKey() },
-        });
-        return data ?? { profiles: [] };
-    } catch {
-        return { profiles: [] };
-    }
-}
-
-/**
- * Get following list for a profile.
- */
-export async function getFollowing(profileId: string, limit = 20, offset = 0) {
-    try {
-        const { data } = await axios.get(`${BASE}/profiles/${profileId}/following`, {
-            params: { limit, offset, apiKey: apiKey() },
-        });
-        return data ?? { profiles: [] };
-    } catch {
-        return { profiles: [] };
-    }
-}
-
-/**
- * Check follow state between two profiles.
- */
-export async function getFollowState(
-    followerProfileId: string,
-    followedProfileId: string
-) {
-    try {
-        const { data } = await axios.get(`${BASE}/followers/state`, {
-            params: {
-                followerProfileId,
-                followedProfileId,
-                apiKey: apiKey(),
-            },
-        });
-        return data;
-    } catch {
-        return { isFollowing: false };
-    }
-}
-
-// ─── Likes ────────────────────────────────────────────────────────────────────
-
-const songContentId = (songId: string) => `chordchain:song:${songId}`;
-
-/**
- * Like a song.
- */
-export async function likeSong(profileId: string, songId: string) {
-    const { data } = await axios.post(
-        `${BASE}/likes`,
-        {
-            profileId,
-            contentId: songContentId(songId),
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        { params: { apiKey: apiKey() } }
-    );
-    return data;
-}
-
-/**
- * Unlike a song.
- */
-export async function unlikeSong(profileId: string, songId: string) {
-    const { data } = await axios.delete(`${BASE}/likes`, {
-        data: {
-            profileId,
-            contentId: songContentId(songId),
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        params: { apiKey: apiKey() },
+    const { data } = await axios.post(`${BASE}/followers/add`, {
+        followerWallet,
+        followedWallet,
     });
     return data;
 }
 
-/**
- * Get likes for a song.
- */
-export async function getLikes(songId: string, limit = 20, offset = 0) {
-    try {
-        const { data } = await axios.get(`${BASE}/likes`, {
-            params: {
-                contentId: songContentId(songId),
-                limit,
-                offset,
-                apiKey: apiKey(),
-            },
-        });
-        return data ?? { likes: [], pagination: null };
-    } catch {
-        return { likes: [], pagination: null };
-    }
+export async function unfollow(followerWallet: string, followedWallet: string) {
+    const { data } = await axios.post(`${BASE}/followers/remove`, {
+        followerWallet,
+        followedWallet,
+    });
+    return data;
+}
+
+export async function getFollowers(profileId: string) {
+    const { data } = await axios.get(
+        `${BASE}/profiles/${profileId}/followers`
+    );
+    return data;
+}
+
+export async function getFollowing(profileId: string) {
+    const { data } = await axios.get(
+        `${BASE}/profiles/${profileId}/following`
+    );
+    return data;
+}
+
+// ─── Likes ────────────────────────────────────────────────────────────────────
+
+export async function likeSong(profileId: string, songId: string) {
+    const { data } = await axios.post(`${BASE}/songs/${songId}/likes`, {
+        profileId,
+    });
+    return data;
+}
+
+export async function unlikeSong(profileId: string, songId: string) {
+    const { data } = await axios.delete(`${BASE}/songs/${songId}/likes`, {
+        data: { profileId },
+    });
+    return data;
+}
+
+export async function getLikes(songId: string) {
+    const { data } = await axios.get(`${BASE}/songs/${songId}/likes`);
+    return data;
 }
 
 // ─── Comments ─────────────────────────────────────────────────────────────────
 
-/**
- * Add a comment on a song.
- */
 export async function addSongComment(
     profileId: string,
     songId: string,
     text: string
 ) {
-    const { data } = await axios.post(
-        `${BASE}/comments`,
-        {
-            profileId,
-            contentId: songContentId(songId),
-            text,
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        { params: { apiKey: apiKey() } }
-    );
+    const { data } = await axios.post(`${BASE}/songs/${songId}/comments`, {
+        profileId,
+        text,
+    });
     return data;
 }
 
-/**
- * Get comments for a song.
- */
-export async function getSongComments(songId: string, limit = 30, offset = 0) {
-    try {
-        const { data } = await axios.get(`${BASE}/comments`, {
-            params: {
-                contentId: songContentId(songId),
-                limit,
-                offset,
-                apiKey: apiKey(),
-            },
-        });
-        return data ?? { comments: [] };
-    } catch {
-        return { comments: [] };
-    }
+export async function getSongComments(songId: string) {
+    const { data } = await axios.get(`${BASE}/songs/${songId}/comments`);
+    return data;
 }
 
-/**
- * Add a comment on a profile.
- */
 export async function addProfileComment(
     profileId: string,
     targetWallet: string,
     text: string
 ) {
     const { data } = await axios.post(
-        `${BASE}/comments`,
-        {
-            profileId,
-            contentId: `chordchain:profile:${targetWallet}`,
-            text,
-            blockchain: "SOLANA",
-            execution: "FAST_UNCONFIRMED",
-        },
-        { params: { apiKey: apiKey() } }
+        `${BASE}/profiles/${targetWallet}/comments`,
+        { profileId, text }
     );
     return data;
 }
 
-/**
- * Get comments for a profile.
- */
-export async function getProfileComments(
-    targetWallet: string,
-    limit = 30,
-    offset = 0
-) {
-    try {
-        const { data } = await axios.get(`${BASE}/comments`, {
-            params: {
-                contentId: `chordchain:profile:${targetWallet}`,
-                limit,
-                offset,
-                apiKey: apiKey(),
-            },
-        });
-        return data ?? { comments: [] };
-    } catch {
-        return { comments: [] };
-    }
+export async function getProfileComments(targetWallet: string) {
+    const { data } = await axios.get(
+        `${BASE}/profiles/${targetWallet}/comments`
+    );
+    return data;
 }
 
-/**
- * Delete a comment by its Tapestry comment ID.
- */
 export async function deleteComment(commentId: string) {
-    const { data } = await axios.delete(`${BASE}/comments/${commentId}`, {
-        params: { apiKey: apiKey() },
-    });
+    const { data } = await axios.delete(`${BASE}/comments/${commentId}`);
     return data;
 }
