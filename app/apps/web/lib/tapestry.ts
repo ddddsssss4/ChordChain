@@ -1,8 +1,6 @@
 import axios from "axios";
 
-// All Tapestry calls go through our backend proxy (/api/v1/tapestry/*)
-// The backend returns { data: <tapestry_response> } — we unwrap that here
-// so api.ts can re-wrap with its own { data } envelope as before.
+
 const BASE =
     (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1") +
     "/tapestry";
@@ -67,12 +65,12 @@ export async function updateProfile(params: {
 
 // ─── Followers ────────────────────────────────────────────────────────────────
 
-export async function follow(followerWallet: string, followedWallet: string) {
-    return post(`${BASE}/followers/add`, { followerWallet, followedWallet });
+export async function follow(followerProfileId: string, followedProfileId: string) {
+    return post(`${BASE}/followers/add`, { followerProfileId, followedProfileId });
 }
 
-export async function unfollow(followerWallet: string, followedWallet: string) {
-    return post(`${BASE}/followers/remove`, { followerWallet, followedWallet });
+export async function unfollow(followerProfileId: string, followedProfileId: string) {
+    return post(`${BASE}/followers/remove`, { followerProfileId, followedProfileId });
 }
 
 export async function getFollowers(profileId: string) {

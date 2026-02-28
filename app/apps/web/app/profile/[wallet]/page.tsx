@@ -156,8 +156,19 @@ export default function ProfilePage() {
         if (!myWallet || followLoading) return;
         setFollowLoading(true);
         try {
+            // Tapestry needs profile IDs (not wallet addresses) for startId/endId
+            const myProfileRes = await TapestryProfiles.getByWallet(myWallet);
+            const myProfileId = myProfileRes.data?.profile?.id;
+            const targetProfileId = profile?.profile?.id;
+
+            if (!myProfileId) {
+                alert("Could not find your profile. Please create a username in Dashboard settings.");
+                return;
+            }
+            if (!targetProfileId) return;
+
             if (isFollowing) {
-                await TapestryFollow.unfollow(myWallet, wallet);
+                await TapestryFollow.unfollow(myProfileId, targetProfileId);
                 setIsFollowing(false);
                 setProfile((prev) =>
                     prev
@@ -171,7 +182,7 @@ export default function ProfilePage() {
                         : prev
                 );
             } else {
-                await TapestryFollow.follow(myWallet, wallet);
+                await TapestryFollow.follow(myProfileId, targetProfileId);
                 setIsFollowing(true);
                 setProfile((prev) =>
                     prev

@@ -134,26 +134,22 @@ export async function updateProfile(req: Request, res: Response) {
 
 /**
  * POST /api/tapestry/followers/add
- * Uses POST /followers on Tapestry (the /followers/add endpoint returns 400)
+ * Tapestry expects: startId (follower profile ID), endId (followed profile ID)
  */
 export async function follow(req: Request, res: Response) {
-    const { followerWallet, followedWallet } = req.body;
-    if (!followerWallet || !followedWallet)
-        return res.status(400).json({ error: "followerWallet and followedWallet are required" });
+    const { followerProfileId, followedProfileId } = req.body;
+    if (!followerProfileId || !followedProfileId)
+        return res.status(400).json({ error: "followerProfileId and followedProfileId are required" });
 
     try {
         const payload = {
-            followerWalletAddress: followerWallet,
-            followedWalletAddress: followedWallet,
+            startId: followerProfileId,
+            endId: followedProfileId,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
         };
         console.log("[tapestry:follow] sending:", JSON.stringify(payload));
-        const { data } = await axios.post(
-            `${BASE}/followers`,
-            payload,
-            { params: params() }
-        );
+        const { data } = await axios.post(`${BASE}/followers`, payload, { params: params() });
         console.log("[tapestry:follow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
@@ -164,25 +160,22 @@ export async function follow(req: Request, res: Response) {
 
 /**
  * POST /api/tapestry/followers/remove
- * Uses DELETE /followers on Tapestry
+ * Tapestry expects: startId (follower profile ID), endId (followed profile ID)
  */
 export async function unfollow(req: Request, res: Response) {
-    const { followerWallet, followedWallet } = req.body;
-    if (!followerWallet || !followedWallet)
-        return res.status(400).json({ error: "followerWallet and followedWallet are required" });
+    const { followerProfileId, followedProfileId } = req.body;
+    if (!followerProfileId || !followedProfileId)
+        return res.status(400).json({ error: "followerProfileId and followedProfileId are required" });
 
     try {
         const payload = {
-            followerWalletAddress: followerWallet,
-            followedWalletAddress: followedWallet,
+            startId: followerProfileId,
+            endId: followedProfileId,
             blockchain: "SOLANA",
             execution: "FAST_UNCONFIRMED",
         };
         console.log("[tapestry:unfollow] sending:", JSON.stringify(payload));
-        const { data } = await axios.delete(`${BASE}/followers`, {
-            data: payload,
-            params: params(),
-        });
+        const { data } = await axios.delete(`${BASE}/followers`, { data: payload, params: params() });
         console.log("[tapestry:unfollow] response:", JSON.stringify(data));
         return res.json({ data });
     } catch (e: any) {
