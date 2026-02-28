@@ -287,6 +287,7 @@ export default function ProfilePage() {
 
     const username = profile?.profile?.username;
     const bio = profile?.profile?.bio ?? profile?.profile?.customProperties?.["bio"];
+    const profileImage = profile?.profile?.profileImage ?? null;
     const followers = profile?.socialCounts?.followers ?? 0;
     const following = profile?.socialCounts?.following ?? 0;
 
@@ -313,9 +314,19 @@ export default function ProfilePage() {
                                     alignItems: "center",
                                     justifyContent: "center",
                                     flexShrink: 0,
+                                    overflow: "hidden",
                                 }}
                             >
-                                <UserCircle size={56} color="#374151" strokeWidth={1.2} />
+                                {profileImage ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={profileImage}
+                                        alt={username ?? "profile"}
+                                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                    />
+                                ) : (
+                                    <UserCircle size={56} color="#374151" strokeWidth={1.2} />
+                                )}
                             </div>
 
                             <div style={{ flex: 1, minWidth: 260 }}>
