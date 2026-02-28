@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePrivy, useWallets } from "@privy-io/react-auth";
 import { useFundWallet, useExportWallet } from "@privy-io/react-auth/solana";
 import { clsx } from "clsx";
@@ -40,31 +41,27 @@ export function Navbar() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                transition: "border-color 0.3s",
-                backdropFilter: "none",
-                WebkitBackdropFilter: "none",
-                background: "transparent",
+                transition: "background 0.3s, border-color 0.3s, backdrop-filter 0.3s",
+                backdropFilter: "blur(16px)",
+                WebkitBackdropFilter: "blur(16px)",
+                background: scrolled
+                    ? "rgba(15, 10, 30, 0.85)"
+                    : "rgba(15, 10, 30, 0.6)",
                 borderBottom: scrolled
-                    ? "1px solid rgba(255,255,255,0.08)"
-                    : "1px solid transparent",
+                    ? "1px solid rgba(255,255,255,0.12)"
+                    : "1px solid rgba(255,255,255,0.06)",
             }}
         >
             {/* Logo */}
-            <Link
-                href="/"
-                style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 800,
-                    fontSize: "1.35rem",
-                    textDecoration: "none",
-                    background: "linear-gradient(135deg, #facc15, #ec4899)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                    letterSpacing: "-0.03em",
-                }}
-            >
-                ChordChain
+            <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
+                <Image
+                    src="/logo.png"
+                    alt="ChordChain"
+                    width={160}
+                    height={40}
+                    style={{ objectFit: "contain", height: 38, width: "auto" }}
+                    priority
+                />
             </Link>
 
             {/* Links */}
