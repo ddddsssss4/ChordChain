@@ -907,8 +907,8 @@ export default function SongPage() {
             {/* LEFT: Lyrics card */}
             <div
               style={{
-                background: "rgba(249,245,230,0.06)",
-                border: "1px solid rgba(249,245,230,0.1)",
+                background: "rgba(255,253,245,0.97)",
+                border: "1.5px solid rgba(0,0,0,0.12)",
                 borderRadius: 16,
                 padding: "28px 32px",
                 minHeight: 220,
@@ -928,7 +928,7 @@ export default function SongPage() {
                   fontSize: "1.05rem",
                   fontWeight: 700,
                   marginBottom: 18,
-                  color: "var(--text)",
+                  color: "#111",
                 }}
               >
                 Lyrics
@@ -940,7 +940,7 @@ export default function SongPage() {
                     fontStyle: "italic",
                     fontSize: "1rem",
                     lineHeight: 1.75,
-                    color: "rgba(255,255,255,0.82)",
+                    color: "#1a1a1a",
                     whiteSpace: "pre-wrap",
                     fontWeight: 500,
                     position: "relative",
@@ -955,7 +955,7 @@ export default function SongPage() {
                     fontStyle: "italic",
                     fontSize: "1rem",
                     lineHeight: 1.75,
-                    color: "rgba(255,255,255,0.82)",
+                    color: "#1a1a1a",
                     whiteSpace: "pre-wrap",
                     fontWeight: 500,
                     position: "relative",
@@ -965,7 +965,7 @@ export default function SongPage() {
                   {song.description}
                 </p>
               ) : (
-                <p style={{ color: "var(--muted)", fontStyle: "italic", fontSize: "0.9rem" }}>
+                <p style={{ color: "#888", fontStyle: "italic", fontSize: "0.9rem" }}>
                   No lyrics added yet.
                 </p>
               )}
@@ -1034,9 +1034,9 @@ export default function SongPage() {
                     onClick={handleFinalize}
                     disabled={finalizing}
                     style={{
-                      background: "linear-gradient(135deg, #7c3aed, #c026d3)",
+                      background: "#18181b",
                       color: "#fff",
-                      border: "none",
+                      border: "1px solid rgba(255,255,255,0.1)",
                       padding: "10px 16px",
                       borderRadius: 12,
                       fontWeight: 700,
