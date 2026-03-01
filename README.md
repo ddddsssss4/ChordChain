@@ -208,7 +208,7 @@ ChordChain removes that intermediary:
 
 ## Roadmap
 
-- [ ] Multi-sig finalization (require co-signs from all contributors)
+
 - [ ] NFT minting for finalized songs (Metaplex)
 - [ ] IPFS integration for audio/stem storage
 - [ ] Streaming royalty distribution (per-listen micropayments)
