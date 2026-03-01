@@ -754,180 +754,248 @@ export default function SongPage() {
     <>
       <Navbar />
       <main style={{ paddingTop: 100, minHeight: "100vh", paddingBottom: 80 }}>
-        <div className="container" style={{ maxWidth: 860 }}>
-          {/* Header */}
-          <div style={{ marginBottom: 32 }}>
-            <div
+        <div className="container" style={{ maxWidth: 980 }}>
+
+          {/* ── Top Header Bar ── matches reference image ── */}
+          <div
+            className="glass"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 16,
+              padding: "14px 20px",
+              marginBottom: 24,
+              borderRadius: 16,
+            }}
+          >
+            {/* Left: Owner avatar + name + Tapestry */}
+            <Link
+              href={`/profile/${song.owner?.walletAddress || song.ownerId}`}
+              style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none", flexShrink: 0 }}
+            >
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  background: `linear-gradient(135deg, hsl(${(song.ownerId?.charCodeAt(0) ?? 0) % 360},70%,55%), hsl(${((song.ownerId?.charCodeAt(0) ?? 0) + 40) % 360},80%,65%))`,
+                  overflow: "hidden",
+                  flexShrink: 0,
+                }}
+              >
+                {ownerProfile?.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={ownerProfile.imageUrl} alt="owner" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                )}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+                <span style={{ fontWeight: 600, fontSize: "0.95rem", color: "var(--text)" }}>
+                  {song.owner?.username || (song.ownerId ? `${song.ownerId.slice(0, 4)}…${song.ownerId.slice(-4)}` : "Unknown")}
+                </span>
+                {ownerProfile?.username && (
+                  <TapestryBadge username={ownerProfile.username} size="sm" />
+                )}
+              </div>
+            </Link>
+
+            {/* Follow button */}
+            {!isOwner && ownerProfile && (
+              <button
+                onClick={handleToggleFollow}
+                disabled={followLoading}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: followLoading ? "not-allowed" : "pointer",
+                  color: isFollowingOwner ? "var(--muted)" : "#ec4899",
+                  opacity: followLoading ? 0.6 : 1,
+                  flexShrink: 0,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                }}
+              >
+                {isFollowingOwner ? <UserMinus size={15} /> : <UserPlus size={15} />}
+              </button>
+            )}
+
+            {/* Center: Song title */}
+            <h1
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                marginBottom: 10,
-                flexWrap: "wrap",
+                flex: 1,
+                textAlign: "center",
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(1.3rem, 3vw, 1.9rem)",
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+                margin: 0,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
               }}
             >
-              <h1
+              {song.title}
+            </h1>
+
+            {/* Right: Like + Price + Status */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+              {/* Like button */}
+              <button
+                onClick={toggleLike}
+                disabled={!myProfile || likeLoading}
                 style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "clamp(1.8rem,4vw,2.8rem)",
-                  fontWeight: 800,
-                }}
-              >
-                {song.title}
-              </h1>
-              <span
-                style={{
-                  ...statusStyle,
-                  padding: "4px 12px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  padding: "6px 14px",
                   borderRadius: 100,
-                  fontSize: "0.78rem",
-                  fontWeight: 700,
-                  letterSpacing: "0.04em",
-                  textTransform: "uppercase",
+                  border: "1px solid",
+                  borderColor: liked ? "rgba(236,72,153,0.5)" : "var(--border)",
+                  background: liked ? "rgba(236,72,153,0.12)" : "transparent",
+                  color: liked ? "#ec4899" : "var(--muted)",
+                  cursor: myProfile ? "pointer" : "not-allowed",
+                  fontSize: "0.88rem",
+                  fontWeight: 600,
+                  transition: "all 0.2s",
                 }}
               >
-                {song.status.replace("_", " ")}
-              </span>
+                {liked ? <Heart size={15} fill="#ec4899" /> : <Heart size={15} />}
+                {likeCount}
+              </button>
+
+              {/* Price badge */}
               {song.price != null && (
                 <span
                   style={{
                     background: "rgba(16,185,129,0.15)",
                     color: "#10b981",
-                    padding: "4px 12px",
+                    padding: "5px 12px",
                     borderRadius: 100,
-                    fontSize: "0.85rem",
+                    fontSize: "0.82rem",
                     fontWeight: 700,
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {song.price} SOL
                 </span>
               )}
-            </div>
 
-            {/* Owner Details Block */}
-            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-              <Link
-                href={`/profile/${song.owner?.walletAddress || song.ownerId}`}
+              {/* Status badge */}
+              <span
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  textDecoration: "none",
-                  cursor: "pointer",
+                  ...statusStyle,
+                  padding: "5px 12px",
+                  borderRadius: 100,
+                  fontSize: "0.72rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  textTransform: "uppercase",
+                  whiteSpace: "nowrap",
                 }}
               >
-                <div
+                {song.status === "FINALIZATION_PENDING" ? "PENDING" : song.status.replace("_", " ")}
+              </span>
+            </div>
+          </div>
+
+          {/* ── Main 2-column layout: Lyrics left, Actions right ── */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 200px", gap: 20, marginBottom: 28 }}>
+
+            {/* LEFT: Lyrics card */}
+            <div
+              style={{
+                background: "rgba(249,245,230,0.06)",
+                border: "1px solid rgba(249,245,230,0.1)",
+                borderRadius: 16,
+                padding: "28px 32px",
+                minHeight: 220,
+                position: "relative",
+              }}
+            >
+              {/* Decorative music icon watermark */}
+              <div style={{ position: "absolute", bottom: 20, right: 24, opacity: 0.06, pointerEvents: "none" }}>
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="white">
+                  <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
+                </svg>
+              </div>
+
+              <h2
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "1.05rem",
+                  fontWeight: 700,
+                  marginBottom: 18,
+                  color: "var(--text)",
+                }}
+              >
+                Lyrics
+              </h2>
+
+              {song.revisions?.length > 0 && song.revisions[song.revisions.length - 1]?.lyrics ? (
+                <p
                   style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "50%",
-                    background: `linear-gradient(135deg, hsl(${(song.ownerId?.charCodeAt(0) ?? 0) % 360
-                      },70%,55%), hsl(${((song.ownerId?.charCodeAt(0) ?? 0) + 40) % 360
-                      },80%,65%))`,
-                    overflow: "hidden",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
+                    fontStyle: "italic",
+                    fontSize: "1rem",
+                    lineHeight: 1.75,
+                    color: "rgba(255,255,255,0.82)",
+                    whiteSpace: "pre-wrap",
+                    fontWeight: 500,
+                    position: "relative",
+                    zIndex: 1,
                   }}
                 >
-                  {ownerProfile?.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={ownerProfile.imageUrl}
-                      alt={song.owner?.username || "Owner"}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  ) : null}
-                </div>
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  <span
-                    style={{
-                      fontSize: "1.05rem",
-                      fontWeight: 600,
-                      color: "var(--text)",
-                    }}
-                  >
-                    {song.owner?.username ||
-                      (song.ownerId
-                        ? `${song.ownerId.slice(0, 4)}…${song.ownerId.slice(-4)}`
-                        : "Unknown")}
-                  </span>
-                  {ownerProfile?.username && (
-                    <TapestryBadge username={ownerProfile.username} size="sm" />
-                  )}
-                </div>
-              </Link>
-              {!isOwner && ownerProfile && (
-                <button
-                  onClick={handleToggleFollow}
-                  disabled={followLoading}
+                  {song.revisions[song.revisions.length - 1].lyrics}
+                </p>
+              ) : song.description ? (
+                <p
                   style={{
-                    background: isFollowingOwner ? "rgba(255,255,255,0.1)" : "#ec4899",
-                    color: isFollowingOwner ? "var(--text)" : "#fff",
-                    border: "none",
-                    padding: "6px 14px",
-                    borderRadius: 100,
-                    fontSize: "0.8rem",
-                    fontWeight: 600,
-                    cursor: followLoading ? "not-allowed" : "pointer",
-                    opacity: followLoading ? 0.7 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    marginLeft: 8,
-                    transition: "all 0.2s",
+                    fontStyle: "italic",
+                    fontSize: "1rem",
+                    lineHeight: 1.75,
+                    color: "rgba(255,255,255,0.82)",
+                    whiteSpace: "pre-wrap",
+                    fontWeight: 500,
+                    position: "relative",
+                    zIndex: 1,
                   }}
                 >
-                  {isFollowingOwner ? (
-                    <>
-                      <UserMinus size={14} /> Unfollow
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus size={14} /> Follow
-                    </>
-                  )}
-                </button>
+                  {song.description}
+                </p>
+              ) : (
+                <p style={{ color: "var(--muted)", fontStyle: "italic", fontSize: "0.9rem" }}>
+                  No lyrics added yet.
+                </p>
               )}
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                flexWrap: "wrap",
-                marginBottom: 20,
-              }}
-            >
+            {/* RIGHT: Action buttons sidebar */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+
+              {/* Buy / Already owner (for non-owners of finalized songs) */}
               {song.status === "FINALIZED" && !isOwner && (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 4,
-                    marginLeft: 10,
-                  }}
-                >
+                <>
                   {song.purchases?.some(
-                    (p: any) =>
-                      p.user?.walletAddress?.toLowerCase() === wallet?.toLowerCase()
+                    (p: any) => p.user?.walletAddress?.toLowerCase() === wallet?.toLowerCase()
                   ) ? (
                     <span
                       style={{
                         background: "rgba(139,92,246,0.15)",
                         color: "#8b5cf6",
                         border: "1px solid rgba(139,92,246,0.3)",
-                        padding: "8px 24px",
-                        borderRadius: 100,
+                        padding: "10px 16px",
+                        borderRadius: 12,
                         fontWeight: 700,
-                        fontSize: "0.95rem",
+                        fontSize: "0.9rem",
                         display: "flex",
                         alignItems: "center",
-                        gap: 8,
+                        justifyContent: "center",
+                        gap: 6,
                       }}
                     >
-                      <Zap size={16} /> Owner
+                      <Zap size={15} /> Owner
                     </span>
                   ) : (
                     <>
@@ -938,623 +1006,348 @@ export default function SongPage() {
                           background: "linear-gradient(135deg, #10b981, #34d399)",
                           color: "#fff",
                           border: "none",
-                          padding: "8px 24px",
-                          borderRadius: 100,
+                          padding: "10px 16px",
+                          borderRadius: 12,
                           fontWeight: 700,
-                          fontSize: "0.95rem",
+                          fontSize: "0.9rem",
                           cursor: buying ? "not-allowed" : "pointer",
                           opacity: buying ? 0.7 : 1,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
+                          width: "100%",
                         }}
                       >
                         {buying ? "Processing..." : "Buy Song"}
                       </button>
                       {buyError && (
-                        <span
-                          style={{
-                            color: "#f87171",
-                            fontSize: "0.75rem",
-                            fontWeight: 600,
-                          }}
-                        >
+                        <span style={{ color: "#f87171", fontSize: "0.75rem", fontWeight: 600 }}>
                           {buyError}
                         </span>
                       )}
                     </>
                   )}
-                </div>
+                </>
               )}
-              {song.status === "FINALIZED" && isOwner && (
-                <div style={{ marginLeft: 10 }}>
+
+              {/* Finalize (owner, not yet finalized) */}
+              {isOwner && song.status !== "FINALIZED" && (
+                <>
+                  <button
+                    onClick={handleFinalize}
+                    disabled={finalizing}
+                    style={{
+                      background: "linear-gradient(135deg, #7c3aed, #c026d3)",
+                      color: "#fff",
+                      border: "none",
+                      padding: "10px 16px",
+                      borderRadius: 12,
+                      fontWeight: 700,
+                      fontSize: "0.88rem",
+                      cursor: finalizing ? "not-allowed" : "pointer",
+                      opacity: finalizing ? 0.7 : 1,
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Zap size={14} /> {finalizing ? "Finalizing…" : "Finalize On-Chain"}
+                  </button>
+                  {finalizeError && (
+                    <span style={{ color: "#f87171", fontSize: "0.75rem" }}>{finalizeError}</span>
+                  )}
+                </>
+              )}
+
+              {/* Update Price (owner, finalized) */}
+              {isOwner && song.status === "FINALIZED" && (
+                <>
                   <button
                     onClick={() => setShowUpdatePrice(!showUpdatePrice)}
                     style={{
-                      background: "rgba(139,92,246,0.15)",
+                      background: "rgba(139,92,246,0.12)",
                       color: "#8b5cf6",
                       border: "1px solid rgba(139,92,246,0.3)",
-                      padding: "8px 24px",
-                      borderRadius: 100,
+                      padding: "10px 16px",
+                      borderRadius: 12,
                       fontWeight: 700,
-                      fontSize: "0.95rem",
+                      fontSize: "0.88rem",
                       cursor: "pointer",
+                      width: "100%",
                     }}
                   >
                     Update Price
                   </button>
-                </div>
+                  {showUpdatePrice && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={newPrice}
+                        onChange={(e) => setNewPrice(e.target.value)}
+                        placeholder="New price (SOL)"
+                        style={{
+                          background: "var(--surface)",
+                          border: "1px solid var(--border)",
+                          borderRadius: 8,
+                          padding: "8px 12px",
+                          color: "var(--text)",
+                          fontSize: "0.85rem",
+                          outline: "none",
+                          width: "100%",
+                        }}
+                      />
+                      <button
+                        onClick={handleUpdatePrice}
+                        disabled={updatingPrice}
+                        style={{
+                          background: "#8b5cf6",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: 8,
+                          fontWeight: 700,
+                          fontSize: "0.85rem",
+                          cursor: updatingPrice ? "not-allowed" : "pointer",
+                          opacity: updatingPrice ? 0.7 : 1,
+                          width: "100%",
+                        }}
+                      >
+                        {updatingPrice ? "Updating…" : "Confirm"}
+                      </button>
+                      {updatePriceError && (
+                        <span style={{ color: "#f87171", fontSize: "0.75rem" }}>{updatePriceError}</span>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
+
+              {/* Delete (owner, not pending) */}
               {isOwner && song.status !== "FINALIZATION_PENDING" && (
-                <div style={{ marginLeft: 10 }}>
+                <>
                   <button
                     onClick={handleDelete}
                     disabled={deleting}
                     style={{
-                      background: "rgba(239,68,68,0.15)",
-                      color: "#ef4444",
-                      border: "1px solid rgba(239,68,68,0.3)",
-                      padding: "8px 24px",
-                      borderRadius: 100,
+                      background: "rgba(239,100,100,0.12)",
+                      color: "#f87171",
+                      border: "1px solid rgba(239,100,100,0.25)",
+                      padding: "10px 16px",
+                      borderRadius: 12,
                       fontWeight: 700,
-                      fontSize: "0.95rem",
+                      fontSize: "0.88rem",
                       cursor: deleting ? "not-allowed" : "pointer",
                       opacity: deleting ? 0.7 : 1,
+                      width: "100%",
                     }}
                   >
                     {deleting ? "Deleting..." : "Delete Song"}
                   </button>
                   {deleteError && (
-                    <div style={{ color: "#f87171", fontSize: "0.75rem", marginTop: 4, position: "absolute" }}>
-                      {deleteError}
-                    </div>
+                    <span style={{ color: "#f87171", fontSize: "0.75rem" }}>{deleteError}</span>
                   )}
-                </div>
+                </>
               )}
-              {/* Like button */}
-              <button
-                onClick={toggleLike}
-                disabled={!myProfile || likeLoading}
-                style={{
-                  marginLeft: "auto",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "8px 18px",
-                  borderRadius: 100,
-                  border: "1px solid",
-                  borderColor: liked ? "rgba(236,72,153,0.5)" : "var(--border)",
-                  background: liked
-                    ? "rgba(236,72,153,0.12)"
-                    : "var(--surface)",
-                  color: liked ? "#ec4899" : "var(--muted)",
-                  cursor: myProfile ? "pointer" : "not-allowed",
-                  fontSize: "0.9rem",
-                  fontWeight: 600,
-                  transition: "all 0.2s",
-                }}
-              >
-                {liked ? (
-                  <Heart size={16} fill="#ec4899" />
-                ) : (
-                  <Heart size={16} />
-                )}{" "}
-                {likeCount}
-              </button>
+
+              {/* Add Revision (owner) */}
+              {isOwner && (
+                <button
+                  onClick={() => setShowRevisionForm((v) => !v)}
+                  style={{
+                    background: "var(--surface)",
+                    color: "var(--muted)",
+                    border: "1px solid var(--border)",
+                    padding: "10px 16px",
+                    borderRadius: 12,
+                    fontWeight: 600,
+                    fontSize: "0.85rem",
+                    cursor: "pointer",
+                    width: "100%",
+                  }}
+                >
+                  {showRevisionForm ? "Cancel" : "+ Add Revision"}
+                </button>
+              )}
+
+              {/* Contribute (non-owner, draft or finalized) */}
+              {!isOwner && (song.status === "DRAFT" || song.status === "FINALIZED") && (
+                <button
+                  onClick={() => setShowContribForm((v) => !v)}
+                  style={{
+                    background: "var(--surface)",
+                    color: "var(--muted)",
+                    border: "1px solid var(--border)",
+                    padding: "10px 16px",
+                    borderRadius: 12,
+                    fontWeight: 600,
+                    fontSize: "0.85rem",
+                    cursor: "pointer",
+                    width: "100%",
+                  }}
+                >
+                  {showContribForm ? "Cancel" : "+ Contribute"}
+                </button>
+              )}
+
+              {/* On-chain TX link */}
+              {song.onChainTxId && (
+                <a
+                  href={`https://solscan.io/tx/${song.onChainTxId}?cluster=devnet`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 5,
+                    background: "rgba(74,222,128,0.08)",
+                    color: "#4ade80",
+                    border: "1px solid rgba(74,222,128,0.2)",
+                    padding: "10px 16px",
+                    borderRadius: 12,
+                    fontWeight: 600,
+                    fontSize: "0.82rem",
+                    textDecoration: "none",
+                    width: "100%",
+                  }}
+                >
+                  View on Solscan ↗
+                </a>
+              )}
             </div>
-            {song.description && (
-              <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
-                {song.description}
-              </p>
-            )}
           </div>
 
-          {/* Top two columns: Splits + On-Chain */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 20,
-              marginBottom: 28,
-            }}
-          >
+          {/* ── Revision form (shown when active) ── */}
+          {showRevisionForm && (
+            <div className="glass" style={{ padding: 28, marginBottom: 28 }}>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1rem", marginBottom: 18, color: "var(--muted)" }}>Add Revision</h2>
+              <form onSubmit={handleAddRevision} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Version Name *</label>
+                  <input type="text" value={revVersionName} onChange={(e) => setRevVersionName(e.target.value)} placeholder="e.g. v1.0-demo" required style={inputStyle} />
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Lyrics</label>
+                  <textarea value={revLyrics} onChange={(e) => setRevLyrics(e.target.value)} placeholder="Paste lyrics here…" rows={5} style={{ ...inputStyle, resize: "vertical" }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Audio URL (IPFS, etc.)</label>
+                  <input type="url" value={revAudioUrl} onChange={(e) => setRevAudioUrl(e.target.value)} placeholder="https://..." style={inputStyle} />
+                </div>
+                {revError && <p style={{ color: "#f87171", fontSize: "0.82rem" }}>{revError}</p>}
+                <button type="submit" className="btn btn-primary" style={{ alignSelf: "flex-end" }} disabled={revSaving}>
+                  {revSaving ? "Saving…" : "Add Revision"}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* ── Contribute form (shown when active) ── */}
+          {showContribForm && (
+            <div className="glass" style={{ padding: 28, marginBottom: 28 }}>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1rem", marginBottom: 18, color: "var(--muted)" }}>Contribute</h2>
+              <form onSubmit={handleAddContribution} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Role *</label>
+                  <select value={contribRole} onChange={(e) => setContribRole(e.target.value as (typeof ROLES)[number])} style={{ ...inputStyle, cursor: "pointer" }}>
+                    {ROLES.map((r) => (<option key={r} value={r}>{r}</option>))}
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Notes</label>
+                  <input type="text" value={contribContent} onChange={(e) => setContribContent(e.target.value)} placeholder="What did they work on?" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={{ fontSize: "0.75rem", color: "var(--muted)", display: "block", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.06em" }}>Requested Cut (SOL, Optional)</label>
+                  <input type="number" min="0" step="0.01" value={contribCut} onChange={(e) => setContribCut(e.target.value)} placeholder="e.g. 0.5" style={inputStyle} />
+                </div>
+                {contribError && <p style={{ color: "#f87171", fontSize: "0.82rem" }}>{contribError}</p>}
+                <button type="submit" className="btn btn-primary" style={{ alignSelf: "flex-end" }} disabled={contribSaving}>
+                  {contribSaving ? "Saving…" : "Add Contributor"}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* ── Two-column: Royalty Splits + Contributors ── */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginBottom: 28 }}>
             {/* Splits */}
             <div className="glass" style={{ padding: 28 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 18,
-                }}
-              >
-                <h2 style={sectionTitle}>Royalty Splits</h2>
-              </div>
+              <h2 style={sectionTitle}>Royalty Splits</h2>
               {song.splits?.length > 0 ? (
                 <SharesBar splits={song.splits} />
               ) : (
-                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-                  No splits defined yet. Accept contributions to set up splits.
-                </p>
+                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No splits defined yet. Accept contributions to set up splits.</p>
               )}
             </div>
 
-            {/* On-chain record */}
-            <div className="glass" style={{ padding: 28 }}>
-              <h2 style={sectionTitle}>On-Chain Record</h2>
-              {song.onChainTxId ? (
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "0.7rem",
-                        color: "var(--muted)",
-                        marginBottom: 4,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.06em",
-                      }}
-                    >
-                      TX Signature
-                    </div>
-                    <span
-                      style={{
-                        fontFamily: "monospace",
-                        fontSize: "0.72rem",
-                        color: "#4ade80",
-                        wordBreak: "break-all",
-                      }}
-                    >
-                      {song.onChainTxId.slice(0, 28)}…
-                    </span>
-                  </div>
-                  <a
-                    href={`https://solscan.io/tx/${song.onChainTxId}?cluster=devnet`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-ghost"
-                    style={{ fontSize: "0.82rem", textAlign: "center" }}
-                  >
-                    View on Solscan ↗
-                  </a>
-                </div>
-              ) : (
-                <div>
-                  <p
-                    style={{
-                      color: "var(--muted)",
-                      fontSize: "0.85rem",
-                      marginBottom: 16,
-                    }}
-                  >
-                    Not yet on-chain. Finalize to lock splits permanently.
-                  </p>
-                  {isOwner && song.status !== "FINALIZED" && (
-                    <>
-                      <button
-                        className="btn btn-primary"
-                        style={{ width: "100%", justifyContent: "center" }}
-                        onClick={handleFinalize}
-                        disabled={finalizing}
-                      >
-                        {finalizing ? (
-                          "Finalizing…"
-                        ) : (
-                          <>
-                            <Zap size={16} /> Finalize On-Chain
-                          </>
-                        )}
-                      </button>
-                      {finalizeError && (
-                        <p
-                          style={{
-                            color: "#f87171",
-                            fontSize: "0.82rem",
-                            marginTop: 10,
-                          }}
-                        >
-                          {finalizeError}
-                        </p>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Revisions & Contributions side-by-side */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 20,
-              marginBottom: 28,
-            }}
-          >
-            {/* Revisions */}
-            <div className="glass" style={{ padding: 28 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 18,
-                }}
-              >
-                <h2 style={sectionTitle}>Revisions</h2>
-                {isOwner && (
-                  <button
-                    className="btn btn-ghost"
-                    style={{ fontSize: "0.78rem", padding: "5px 14px" }}
-                    onClick={() => setShowRevisionForm((v) => !v)}
-                  >
-                    {showRevisionForm ? "Cancel" : "+ Add"}
-                  </button>
-                )}
-              </div>
-
-              {showRevisionForm && (
-                <form
-                  onSubmit={handleAddRevision}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 12,
-                    marginBottom: 18,
-                    paddingBottom: 18,
-                    borderBottom: "1px solid var(--border)",
-                  }}
-                >
-                  <div>
-                    <label style={labelStyle}>Version Name *</label>
-                    <input
-                      type="text"
-                      value={revVersionName}
-                      onChange={(e) => setRevVersionName(e.target.value)}
-                      placeholder="e.g. v1.0-demo"
-                      required
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Lyrics</label>
-                    <textarea
-                      value={revLyrics}
-                      onChange={(e) => setRevLyrics(e.target.value)}
-                      placeholder="Paste lyrics here…"
-                      rows={4}
-                      style={{ ...inputStyle, resize: "vertical" }}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Audio URL (IPFS, etc.)</label>
-                    <input
-                      type="url"
-                      value={revAudioUrl}
-                      onChange={(e) => setRevAudioUrl(e.target.value)}
-                      placeholder="https://..."
-                      style={inputStyle}
-                    />
-                  </div>
-                  {revError && (
-                    <p style={{ color: "#f87171", fontSize: "0.82rem" }}>
-                      {revError}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                    style={{ alignSelf: "flex-end" }}
-                    disabled={revSaving}
-                  >
-                    {revSaving ? "Saving…" : "Add Revision"}
-                  </button>
-                </form>
-              )}
-
-              {song.revisions?.length > 0 ? (
-                <div
-                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
-                >
-                  {song.revisions.map((r: any, i: number) => (
-                    <div
-                      key={r.id ?? i}
-                      style={{
-                        padding: "14px 16px",
-                        background: "var(--surface-hover)",
-                        borderRadius: 12,
-                        border: "1px solid var(--border)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginBottom: 6,
-                        }}
-                      >
-                        <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>
-                          {r.versionName}
-                        </span>
-                        <span
-                          style={{ fontSize: "0.72rem", color: "var(--muted)" }}
-                        >
-                          {r.createdAt
-                            ? new Date(r.createdAt).toLocaleDateString()
-                            : ""}
-                        </span>
-                      </div>
-                      {r.lyrics && (
-                        <p
-                          style={{
-                            fontSize: "0.82rem",
-                            color: "var(--muted)",
-                            whiteSpace: "pre-wrap",
-                            maxHeight: 80,
-                            overflow: "hidden",
-                          }}
-                        >
-                          {r.lyrics.slice(0, 200)}
-                          {r.lyrics.length > 200 ? "…" : ""}
-                        </p>
-                      )}
-                      {r.audioUrl && (
-                        <a
-                          href={r.audioUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            fontSize: "0.8rem",
-                            color: "#7c3aed",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                          }}
-                        >
-                          <Headphones size={14} /> Audio link ↗
-                        </a>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-                  No revisions yet.
-                </p>
-              )}
-            </div>
-
-            {/* Contributions */}
+            {/* Contributors */}
             {(song.status === "DRAFT" || song.status === "FINALIZED") && (
-              <div className="glass" style={{ padding: 28, marginTop: 40 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: 18,
-                  }}
-                >
-                  <h2 style={sectionTitle}>Contributors</h2>
-                  {!isOwner && (
-                    <button
-                      className="btn btn-ghost"
-                      style={{ fontSize: "0.78rem", padding: "5px 14px" }}
-                      onClick={() => setShowContribForm((v) => !v)}
-                    >
-                      {showContribForm ? "Cancel" : "+ Contribute"}
-                    </button>
-                  )}
-                </div>
-
-                {showContribForm && (
-                  <form
-                    onSubmit={handleAddContribution}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 12,
-                      marginBottom: 18,
-                      paddingBottom: 18,
-                      borderBottom: "1px solid var(--border)",
-                    }}
-                  >
-                    <div>
-                      <label style={labelStyle}>Role *</label>
-                      <select
-                        value={contribRole}
-                        onChange={(e) =>
-                          setContribRole(e.target.value as (typeof ROLES)[number])
-                        }
-                        style={{ ...inputStyle, cursor: "pointer" }}
-                      >
-                        {ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Notes</label>
-                      <input
-                        type="text"
-                        value={contribContent}
-                        onChange={(e) => setContribContent(e.target.value)}
-                        placeholder="What did they work on?"
-                        style={inputStyle}
-                      />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>
-                        Requested Cut (SOL, Optional)
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={contribCut}
-                        onChange={(e) => setContribCut(e.target.value)}
-                        placeholder="e.g. 0.5"
-                        style={inputStyle}
-                      />
-                    </div>
-                    {contribError && (
-                      <p style={{ color: "#f87171", fontSize: "0.82rem" }}>
-                        {contribError}
-                      </p>
-                    )}
-                    <button
-                      type="submit"
-                      className="btn btn-primary"
-                      style={{ alignSelf: "flex-end" }}
-                      disabled={contribSaving}
-                    >
-                      {contribSaving ? "Saving…" : "Add Contributor"}
-                    </button>
-                  </form>
-                )}
-
+              <div className="glass" style={{ padding: 28 }}>
+                <h2 style={sectionTitle}>Contributors</h2>
                 {song.contributions?.length > 0 ? (
-                  <div
-                    style={{ display: "flex", flexDirection: "column", gap: 10 }}
-                  >
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {song.contributions.map((c: any, i: number) => (
-                      <div
-                        key={c.id ?? i}
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          gap: 12,
-                          padding: "12px 14px",
-                          background: "var(--surface-hover)",
-                          borderRadius: 10,
-                          border: "1px solid var(--border)",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: 36,
-                            height: 36,
-                            marginTop: 4,
-                            borderRadius: "50%",
-                            background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360
-                              },70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360
-                              },80%,60%))`,
-                            flexShrink: 0,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "0.85rem",
-                          }}
-                        >
+                      <div key={c.id ?? i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px", background: "var(--surface-hover)", borderRadius: 10, border: "1px solid var(--border)" }}>
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360},70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360},80%,60%))`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <Music size={18} strokeWidth={1.5} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div
-                            style={{
-                              fontWeight: 600,
-                              fontSize: "0.85rem",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 8,
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            {c.contributorId.slice(0, 6)}…
-                            {c.contributorId.slice(-4)}
-                            {c.requestedCut != null && (
-                              <span
-                                style={{
-                                  color: "#a855f7",
-                                  fontSize: "0.75rem",
-                                  fontWeight: 700,
-                                }}
-                              >
-                                {c.requestedCut} SOL
-                              </span>
-                            )}
-                            <span
-                              style={{
-                                fontSize: "0.65rem",
-                                padding: "2px 6px",
-                                borderRadius: 4,
-                                background: "rgba(255,255,255,0.1)",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              {c.status}
-                            </span>
+                          <div style={{ fontWeight: 600, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            {c.contributorId.slice(0, 6)}…{c.contributorId.slice(-4)}
+                            {c.requestedCut != null && <span style={{ color: "#a855f7", fontSize: "0.75rem", fontWeight: 700 }}>{c.requestedCut} SOL</span>}
+                            <span style={{ fontSize: "0.65rem", padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>{c.status}</span>
                           </div>
-                          <div
-                            style={{ fontSize: "0.75rem", color: "var(--muted)" }}
-                          >
-                            {c.role}
-                            {c.content ? ` • ${c.content}` : ""}
-                          </div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
                         </div>
                         {isOwner && c.status === "PENDING" && (
                           <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleReviewContribution(c.id, "ACCEPTED")
-                              }
-                              style={{
-                                background: "#22c55e",
-                                color: "white",
-                                padding: "4px 8px",
-                                borderRadius: 6,
-                                border: "none",
-                                fontSize: "0.7rem",
-                                cursor: "pointer",
-                                fontWeight: "bold",
-                              }}
-                            >
-                              ✓
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleReviewContribution(c.id, "REJECTED")
-                              }
-                              style={{
-                                background: "#ef4444",
-                                color: "white",
-                                padding: "4px 8px",
-                                borderRadius: 6,
-                                border: "none",
-                                fontSize: "0.7rem",
-                                cursor: "pointer",
-                                fontWeight: "bold",
-                              }}
-                            >
-                              ×
-                            </button>
+                            <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
+                            <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
                           </div>
                         )}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-                    No contributors yet.
-                  </p>
+                  <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No contributors yet.</p>
                 )}
               </div>
             )}
           </div>
 
-          {/* ── Comments Section (from Tapestry) ─── */}
-          <div className="glass" style={{ padding: 32, marginTop: 40 }}>
-            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>
-              Join the discussion
-            </h3>
+          {/* ── Revisions history ── */}
+          {song.revisions?.length > 0 && (
+            <div className="glass" style={{ padding: 28, marginBottom: 28 }}>
+              <h2 style={sectionTitle}>Revisions</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {song.revisions.map((r: any, i: number) => (
+                  <div key={r.id ?? i} style={{ padding: "14px 16px", background: "var(--surface-hover)", borderRadius: 12, border: "1px solid var(--border)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                      <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{r.versionName}</span>
+                      <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ""}</span>
+                    </div>
+                    {r.lyrics && (
+                      <p style={{ fontSize: "0.82rem", color: "var(--muted)", whiteSpace: "pre-wrap", maxHeight: 80, overflow: "hidden" }}>
+                        {r.lyrics.slice(0, 200)}{r.lyrics.length > 200 ? "…" : ""}
+                      </p>
+                    )}
+                    {r.audioUrl && (
+                      <a href={r.audioUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.8rem", color: "#7c3aed", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6 }}>
+                        <Headphones size={14} /> Audio link ↗
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-            {/* Post comment input */}
+          {/* ── Comments Section ── */}
+          <div className="glass" style={{ padding: 32, marginBottom: 28 }}>
+            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>Join the discussion</h3>
+
             {myProfile ? (
               <form onSubmit={postComment} style={{ marginBottom: 32, display: "flex", gap: 16 }}>
                 <input
@@ -1562,200 +1355,63 @@ export default function SongPage() {
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
                   placeholder="Write a comment..."
-                  style={{
-                    flex: 1,
-                    background: "var(--surface)",
-                    border: "1px solid var(--border)",
-                    padding: "12px 20px",
-                    borderRadius: 100,
-                    fontSize: "0.95rem",
-                    color: "var(--text)",
-                    outline: "none",
-                  }}
+                  style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", padding: "12px 20px", borderRadius: 100, fontSize: "0.95rem", color: "var(--text)", outline: "none" }}
                   disabled={posting}
                 />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={posting || !commentText.trim()}
-                  style={{ borderRadius: 100, padding: "0 24px" }}
-                >
+                <button type="submit" className="btn btn-primary" disabled={posting || !commentText.trim()} style={{ borderRadius: 100, padding: "0 24px" }}>
                   {posting ? "..." : "Post"}
                 </button>
               </form>
             ) : wallet ? (
               <div style={{ marginBottom: 32, padding: "20px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 12 }}>
                 <h4 style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 8, color: "var(--text)" }}>Create a Profile to Comment</h4>
-                <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: 16 }}>
-                  You need a username linked to your wallet before you can join the discussion.
-                </p>
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: 16 }}>You need a username linked to your wallet before you can join the discussion.</p>
                 <form onSubmit={handleCreateProfile} style={{ display: "flex", gap: 12 }}>
-                  <input
-                    type="text"
-                    value={createUsername}
-                    onChange={(e) => setCreateUsername(e.target.value)}
-                    placeholder="Choose a username..."
-                    disabled={creatingProfile}
-                    style={{
-                      flex: 1,
-                      background: "rgba(0,0,0,0.2)",
-                      border: "1px solid var(--border)",
-                      padding: "10px 16px",
-                      borderRadius: 8,
-                      fontSize: "0.9rem",
-                      color: "var(--text)",
-                      outline: "none",
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={creatingProfile || !createUsername.trim()}
-                    className="btn btn-primary"
-                    style={{ padding: "0 20px", borderRadius: 8, fontSize: "0.9rem" }}
-                  >
+                  <input type="text" value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} placeholder="Choose a username..." disabled={creatingProfile} style={{ flex: 1, background: "rgba(0,0,0,0.2)", border: "1px solid var(--border)", padding: "10px 16px", borderRadius: 8, fontSize: "0.9rem", color: "var(--text)", outline: "none" }} />
+                  <button type="submit" disabled={creatingProfile || !createUsername.trim()} className="btn btn-primary" style={{ padding: "0 20px", borderRadius: 8, fontSize: "0.9rem" }}>
                     {creatingProfile ? "Creating..." : "Create"}
                   </button>
                 </form>
               </div>
             ) : (
-              <p
-                style={{
-                  color: "var(--muted)",
-                  fontSize: "0.85rem",
-                  marginBottom: 32,
-                }}
-              >
-                Connect your wallet to leave a comment.
-              </p>
+              <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: 32 }}>Connect your wallet to leave a comment.</p>
             )}
 
-            {/* Comments list */}
             {commentsLoading ? (
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {[1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="skeleton"
-                    style={{ height: 80, borderRadius: 16 }}
-                  />
-                ))}
+                {[1, 2].map((i) => (<div key={i} className="skeleton" style={{ height: 80, borderRadius: 16 }} />))}
               </div>
             ) : comments.length === 0 ? (
-              <div
-                style={{
-                  textAlign: "center",
-                  padding: "40px 0",
-                  color: "var(--muted)",
-                }}
-              >
+              <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>
                 <MessageSquare size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
                 <p>No comments yet. Be the first!</p>
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 {comments.map((c) => (
-                  <div
-                    key={c.comment.id}
-                    style={{
-                      display: "flex",
-                      gap: 16,
-                    }}
-                  >
-                    {/* Avatar */}
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: "50%",
-                        background: "var(--surface-hover)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                        flexShrink: 0,
-                      }}
-                    >
+                  <div key={c.comment.id} style={{ display: "flex", gap: 16 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--surface-hover)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
                       {c.author.profileImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={c.author.profileImage}
-                          alt={c.author.username}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                        />
+                        <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                       ) : (
-                        <div
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360
-                              },70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360
-                              },80%,60%))`,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "0.9rem",
-                            color: "rgba(255,255,255,0.8)",
-                          }}
-                        >
+                        <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360},70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360},80%,60%))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <Music size={18} strokeWidth={1.5} />
                         </div>
                       )}
                     </div>
-
                     <div style={{ flex: 1 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                          marginBottom: 4,
-                        }}
-                      >
-                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>
-                          @{c.author.username}
-                        </span>
-                        <TapestryBadge
-                          username={c.author.username}
-                          size="sm"
-                          showLabel={false}
-                        />
-                        <span
-                          style={{ fontSize: "0.8rem", color: "var(--muted)" }}
-                        >
-                          {new Date(c.comment.createdAt).toLocaleDateString()}
-                        </span>
-                        {/* Delete button — own comments only */}
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>@{c.author.username}</span>
+                        <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
+                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{new Date(c.comment.createdAt).toLocaleDateString()}</span>
                         {myProfile?.id === c.author.id && (
-                          <button
-                            onClick={() => handleDeleteComment(c.comment.id)}
-                            style={{
-                              marginLeft: "auto",
-                              background: "none",
-                              border: "none",
-                              color: "#f87171",
-                              cursor: "pointer",
-                              padding: 4,
-                              opacity: 0.8,
-                            }}
-                            title="Delete comment"
-                          >
+                          <button onClick={() => handleDeleteComment(c.comment.id)} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", padding: 4, opacity: 0.8 }} title="Delete comment">
                             <Trash2 size={14} />
                           </button>
                         )}
                       </div>
-                      <p
-                        style={{
-                          fontSize: "0.95rem",
-                          lineHeight: 1.5,
-                          color: "var(--text)",
-                        }}
-                      >
-                        {c.comment.text}
-                      </p>
+                      <p style={{ fontSize: "0.95rem", lineHeight: 1.5, color: "var(--text)" }}>{c.comment.text}</p>
                     </div>
                   </div>
                 ))}
@@ -1765,76 +1421,20 @@ export default function SongPage() {
 
           {/* ── Transaction History ── */}
           {song.purchases && song.purchases.length > 0 && (
-            <div className="glass" style={{ padding: "28px 32px", marginTop: 40 }}>
-              <h2
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "1.1rem",
-                  marginBottom: 24,
-                  color: "var(--muted)",
-                }}
-              >
-                Transaction History
-              </h2>
+            <div className="glass" style={{ padding: "28px 32px" }}>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem", marginBottom: 24, color: "var(--muted)" }}>Transaction History</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {song.purchases.map((p: any) => (
-                  <div
-                    key={p.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "16px",
-                      background: "var(--surface)",
-                      borderRadius: 12,
-                      border: "1px solid var(--border)",
-                    }}
-                  >
+                  <div key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px", background: "var(--surface)", borderRadius: 12, border: "1px solid var(--border)" }}>
                     <div>
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          fontSize: "0.95rem",
-                          marginBottom: 4,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 8,
-                        }}
-                      >
-                        {p.user?.walletAddress?.slice(0, 6)}...
-                        {p.user?.walletAddress?.slice(-4)}
-                        <span
-                          style={{
-                            fontSize: "0.7rem",
-                            background: "rgba(16,185,129,0.15)",
-                            color: "#10b981",
-                            padding: "2px 8px",
-                            borderRadius: 100,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.05em",
-                          }}
-                        >
-                          Purchased
-                        </span>
+                      <div style={{ fontWeight: 700, fontSize: "0.95rem", marginBottom: 4, display: "flex", alignItems: "center", gap: 8 }}>
+                        {p.user?.walletAddress?.slice(0, 6)}...{p.user?.walletAddress?.slice(-4)}
+                        <span style={{ fontSize: "0.7rem", background: "rgba(16,185,129,0.15)", color: "#10b981", padding: "2px 8px", borderRadius: 100, textTransform: "uppercase", letterSpacing: "0.05em" }}>Purchased</span>
                       </div>
-                      <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                        {new Date(p.purchasedAt).toLocaleString()}
-                      </div>
+                      <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{new Date(p.purchasedAt).toLocaleString()}</div>
                     </div>
                     {p.txSignature && (
-                      <a
-                        href={`https://explorer.solana.com/tx/${p.txSignature}?cluster=devnet`}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          color: "#8b5cf6",
-                          fontSize: "0.85rem",
-                          fontWeight: 600,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
+                      <a href={`https://explorer.solana.com/tx/${p.txSignature}?cluster=devnet`} target="_blank" rel="noreferrer" style={{ color: "#8b5cf6", fontSize: "0.85rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                         View Tx ↗
                       </a>
                     )}
