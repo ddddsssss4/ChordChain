@@ -902,7 +902,7 @@ export default function SongPage() {
           </div>
 
           {/* ── Main 2-column layout: Lyrics left, Actions right ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 200px", gap: 20, marginBottom: 28 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 260px", gap: 20, marginBottom: 28, alignItems: "start" }}>
 
             {/* LEFT: Lyrics card */}
             <div
@@ -1216,6 +1216,79 @@ export default function SongPage() {
                 </a>
               )}
             </div>
+
+            {/* ── Comments (inline in sidebar) ── */}
+            <div className="glass" style={{ padding: "20px 18px", marginTop: 12 }}>
+              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, marginBottom: 14 }}>Discussion</h3>
+
+              {myProfile ? (
+                <form onSubmit={postComment} style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <input
+                    type="text"
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder="Write a comment..."
+                    style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", padding: "9px 14px", borderRadius: 10, fontSize: "0.85rem", color: "var(--text)", outline: "none" }}
+                    disabled={posting}
+                  />
+                  <button type="submit" className="btn btn-primary" disabled={posting || !commentText.trim()} style={{ borderRadius: 10, padding: "8px 0", fontSize: "0.82rem", width: "100%", justifyContent: "center" }}>
+                    {posting ? "..." : "Post"}
+                  </button>
+                </form>
+              ) : wallet ? (
+                <div style={{ marginBottom: 16, padding: "14px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 10 }}>
+                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 10 }}>Create a username to comment.</p>
+                  <form onSubmit={handleCreateProfile} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <input type="text" value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} placeholder="Choose a username..." disabled={creatingProfile} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid var(--border)", padding: "8px 12px", borderRadius: 8, fontSize: "0.82rem", color: "var(--text)", outline: "none", width: "100%" }} />
+                    <button type="submit" disabled={creatingProfile || !createUsername.trim()} className="btn btn-primary" style={{ padding: "8px 0", borderRadius: 8, fontSize: "0.82rem", width: "100%", justifyContent: "center" }}>
+                      {creatingProfile ? "Creating..." : "Create"}
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <p style={{ color: "var(--muted)", fontSize: "0.82rem", marginBottom: 16 }}>Connect your wallet to comment.</p>
+              )}
+
+              {commentsLoading ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {[1, 2].map((i) => (<div key={i} className="skeleton" style={{ height: 60, borderRadius: 12 }} />))}
+                </div>
+              ) : comments.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "20px 0", color: "var(--muted)" }}>
+                  <MessageSquare size={24} style={{ marginBottom: 8, opacity: 0.4 }} />
+                  <p style={{ fontSize: "0.82rem" }}>No comments yet.</p>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 14, maxHeight: 420, overflowY: "auto" }}>
+                  {comments.map((c) => (
+                    <div key={c.comment.id} style={{ display: "flex", gap: 10 }}>
+                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--surface-hover)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
+                        {c.author.profileImage ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        ) : (
+                          <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360},70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360},80%,60%))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <Music size={14} strokeWidth={1.5} />
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2, flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 600, fontSize: "0.8rem" }}>@{c.author.username}</span>
+                          <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
+                          {myProfile?.id === c.author.id && (
+                            <button onClick={() => handleDeleteComment(c.comment.id)} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", padding: 2, opacity: 0.8 }} title="Delete">
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                        <p style={{ fontSize: "0.82rem", lineHeight: 1.45, color: "var(--text)", wordBreak: "break-word" }}>{c.comment.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* ── Revision form (shown when active) ── */}
@@ -1344,80 +1417,7 @@ export default function SongPage() {
             </div>
           )}
 
-          {/* ── Comments Section ── */}
-          <div className="glass" style={{ padding: 32, marginBottom: 28 }}>
-            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>Join the discussion</h3>
 
-            {myProfile ? (
-              <form onSubmit={postComment} style={{ marginBottom: 32, display: "flex", gap: 16 }}>
-                <input
-                  type="text"
-                  value={commentText}
-                  onChange={(e) => setCommentText(e.target.value)}
-                  placeholder="Write a comment..."
-                  style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", padding: "12px 20px", borderRadius: 100, fontSize: "0.95rem", color: "var(--text)", outline: "none" }}
-                  disabled={posting}
-                />
-                <button type="submit" className="btn btn-primary" disabled={posting || !commentText.trim()} style={{ borderRadius: 100, padding: "0 24px" }}>
-                  {posting ? "..." : "Post"}
-                </button>
-              </form>
-            ) : wallet ? (
-              <div style={{ marginBottom: 32, padding: "20px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 12 }}>
-                <h4 style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 8, color: "var(--text)" }}>Create a Profile to Comment</h4>
-                <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: 16 }}>You need a username linked to your wallet before you can join the discussion.</p>
-                <form onSubmit={handleCreateProfile} style={{ display: "flex", gap: 12 }}>
-                  <input type="text" value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} placeholder="Choose a username..." disabled={creatingProfile} style={{ flex: 1, background: "rgba(0,0,0,0.2)", border: "1px solid var(--border)", padding: "10px 16px", borderRadius: 8, fontSize: "0.9rem", color: "var(--text)", outline: "none" }} />
-                  <button type="submit" disabled={creatingProfile || !createUsername.trim()} className="btn btn-primary" style={{ padding: "0 20px", borderRadius: 8, fontSize: "0.9rem" }}>
-                    {creatingProfile ? "Creating..." : "Create"}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: 32 }}>Connect your wallet to leave a comment.</p>
-            )}
-
-            {commentsLoading ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {[1, 2].map((i) => (<div key={i} className="skeleton" style={{ height: 80, borderRadius: 16 }} />))}
-              </div>
-            ) : comments.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>
-                <MessageSquare size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
-                <p>No comments yet. Be the first!</p>
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                {comments.map((c) => (
-                  <div key={c.comment.id} style={{ display: "flex", gap: 16 }}>
-                    <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--surface-hover)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
-                      {c.author.profileImage ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                      ) : (
-                        <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360},70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360},80%,60%))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Music size={18} strokeWidth={1.5} />
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>@{c.author.username}</span>
-                        <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
-                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{new Date(c.comment.createdAt).toLocaleDateString()}</span>
-                        {myProfile?.id === c.author.id && (
-                          <button onClick={() => handleDeleteComment(c.comment.id)} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", padding: 4, opacity: 0.8 }} title="Delete comment">
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                      <p style={{ fontSize: "0.95rem", lineHeight: 1.5, color: "var(--text)" }}>{c.comment.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* ── Transaction History ── */}
           {song.purchases && song.purchases.length > 0 && (
