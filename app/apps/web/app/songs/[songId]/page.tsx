@@ -901,77 +901,126 @@ export default function SongPage() {
             </div>
           </div>
 
-          {/* ── Main 2-column layout: Lyrics left, Actions right ── */}
+          {/* ── Main 2-column grid: Left = Lyrics + Royalty/Contributors | Right = Actions + Discussion ── */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 260px", gap: 20, marginBottom: 28, alignItems: "start" }}>
 
-            {/* LEFT: Lyrics card */}
-            <div
-              style={{
-                background: "rgba(255,253,245,0.97)",
-                border: "1.5px solid rgba(0,0,0,0.12)",
-                borderRadius: 16,
-                padding: "28px 32px",
-                minHeight: 220,
-                position: "relative",
-              }}
-            >
-              {/* Decorative music icon watermark */}
-              <div style={{ position: "absolute", bottom: 20, right: 24, opacity: 0.06, pointerEvents: "none" }}>
-                <svg width="80" height="80" viewBox="0 0 24 24" fill="white">
-                  <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
-                </svg>
-              </div>
+            {/* ═══ LEFT COLUMN: Lyrics + Royalty/Contributors ═══ */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-              <h2
+              {/* Lyrics card */}
+              <div
                 style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "1.05rem",
-                  fontWeight: 700,
-                  marginBottom: 18,
-                  color: "#111",
+                  background: "rgba(255,253,245,0.97)",
+                  border: "1.5px solid rgba(0,0,0,0.12)",
+                  borderRadius: 16,
+                  padding: "28px 32px",
+                  minHeight: 220,
+                  position: "relative",
                 }}
               >
-                Lyrics
-              </h2>
+                {/* Decorative music icon watermark */}
+                <div style={{ position: "absolute", bottom: 20, right: 24, opacity: 0.06, pointerEvents: "none" }}>
+                  <svg width="80" height="80" viewBox="0 0 24 24" fill="white">
+                    <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
+                  </svg>
+                </div>
 
-              {song.revisions?.length > 0 && song.revisions[song.revisions.length - 1]?.lyrics ? (
-                <p
+                <h2
                   style={{
-                    fontStyle: "italic",
-                    fontSize: "1rem",
-                    lineHeight: 1.75,
-                    color: "#1a1a1a",
-                    whiteSpace: "pre-wrap",
-                    fontWeight: 500,
-                    position: "relative",
-                    zIndex: 1,
+                    fontFamily: "var(--font-display)",
+                    fontSize: "1.05rem",
+                    fontWeight: 700,
+                    marginBottom: 18,
+                    color: "#111",
                   }}
                 >
-                  {song.revisions[song.revisions.length - 1].lyrics}
-                </p>
-              ) : song.description ? (
-                <p
-                  style={{
-                    fontStyle: "italic",
-                    fontSize: "1rem",
-                    lineHeight: 1.75,
-                    color: "#1a1a1a",
-                    whiteSpace: "pre-wrap",
-                    fontWeight: 500,
-                    position: "relative",
-                    zIndex: 1,
-                  }}
-                >
-                  {song.description}
-                </p>
-              ) : (
-                <p style={{ color: "#888", fontStyle: "italic", fontSize: "0.9rem" }}>
-                  No lyrics added yet.
-                </p>
-              )}
-            </div>
+                  Lyrics
+                </h2>
 
-            {/* RIGHT: Action buttons sidebar */}
+                {song.revisions?.length > 0 && song.revisions[song.revisions.length - 1]?.lyrics ? (
+                  <p
+                    style={{
+                      fontStyle: "italic",
+                      fontSize: "1rem",
+                      lineHeight: 1.75,
+                      color: "#1a1a1a",
+                      whiteSpace: "pre-wrap",
+                      fontWeight: 500,
+                      position: "relative",
+                      zIndex: 1,
+                    }}
+                  >
+                    {song.revisions[song.revisions.length - 1].lyrics}
+                  </p>
+                ) : song.description ? (
+                  <p
+                    style={{
+                      fontStyle: "italic",
+                      fontSize: "1rem",
+                      lineHeight: 1.75,
+                      color: "#1a1a1a",
+                      whiteSpace: "pre-wrap",
+                      fontWeight: 500,
+                      position: "relative",
+                      zIndex: 1,
+                    }}
+                  >
+                    {song.description}
+                  </p>
+                ) : (
+                  <p style={{ color: "#888", fontStyle: "italic", fontSize: "0.9rem" }}>
+                    No lyrics added yet.
+                  </p>
+                )}
+              </div>
+              {/* ─── Royalty + Contributors inside left column ─── */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                {/* Splits */}
+                <div className="glass" style={{ padding: 22 }}>
+                  <h2 style={sectionTitle}>Royalty Splits</h2>
+                  {song.splits?.length > 0 ? (
+                    <SharesBar splits={song.splits} />
+                  ) : (
+                    <p style={{ color: "var(--muted)", fontSize: "0.82rem" }}>No splits yet.</p>
+                  )}
+                </div>
+                {/* Contributors */}
+                {(song.status === "DRAFT" || song.status === "FINALIZED") && (
+                  <div className="glass" style={{ padding: 22 }}>
+                    <h2 style={sectionTitle}>Contributors</h2>
+                    {song.contributions?.length > 0 ? (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                        {song.contributions.map((c: any, i: number) => (
+                          <div key={c.id ?? i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", background: "var(--surface-hover)", borderRadius: 8, border: "1px solid var(--border)" }}>
+                            <div style={{ width: 30, height: 30, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360},70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360},80%,60%))`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              <Music size={14} strokeWidth={1.5} />
+                            </div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontWeight: 600, fontSize: "0.78rem", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                {c.contributorId.slice(0, 5)}…{c.contributorId.slice(-4)}
+                                {c.requestedCut != null && <span style={{ color: "#a855f7", fontSize: "0.72rem", fontWeight: 700 }}>{c.requestedCut} SOL</span>}
+                                <span style={{ fontSize: "0.6rem", padding: "1px 5px", borderRadius: 3, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>{c.status}</span>
+                              </div>
+                              <div style={{ fontSize: "0.7rem", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
+                            </div>
+                            {isOwner && c.status === "PENDING" && (
+                              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                                <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "3px 6px", borderRadius: 5, border: "none", fontSize: "0.65rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
+                                <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "3px 6px", borderRadius: 5, border: "none", fontSize: "0.65rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p style={{ color: "var(--muted)", fontSize: "0.82rem" }}>No contributors yet.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>{/* end left column */}
+
+            {/* ═══ RIGHT COLUMN: Actions + Discussion ═══ */}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
               {/* Buy / Already owner (for non-owners of finalized songs) */}
@@ -1343,54 +1392,9 @@ export default function SongPage() {
             </div>
           )}
 
-          {/* ── Two-column: Royalty Splits + Contributors ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginBottom: 28 }}>
-            {/* Splits */}
-            <div className="glass" style={{ padding: 28 }}>
-              <h2 style={sectionTitle}>Royalty Splits</h2>
-              {song.splits?.length > 0 ? (
-                <SharesBar splits={song.splits} />
-              ) : (
-                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No splits defined yet. Accept contributions to set up splits.</p>
-              )}
-            </div>
-
-            {/* Contributors */}
-            {(song.status === "DRAFT" || song.status === "FINALIZED") && (
-              <div className="glass" style={{ padding: 28 }}>
-                <h2 style={sectionTitle}>Contributors</h2>
-                {song.contributions?.length > 0 ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {song.contributions.map((c: any, i: number) => (
-                      <div key={c.id ?? i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px", background: "var(--surface-hover)", borderRadius: 10, border: "1px solid var(--border)" }}>
-                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360},70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360},80%,60%))`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Music size={18} strokeWidth={1.5} />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                            {c.contributorId.slice(0, 6)}…{c.contributorId.slice(-4)}
-                            {c.requestedCut != null && <span style={{ color: "#a855f7", fontSize: "0.75rem", fontWeight: 700 }}>{c.requestedCut} SOL</span>}
-                            <span style={{ fontSize: "0.65rem", padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>{c.status}</span>
-                          </div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
-                        </div>
-                        {isOwner && c.status === "PENDING" && (
-                          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                            <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
-                            <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No contributors yet.</p>
-                )}
-              </div>
-            )}
-          </div>
 
           {/* ── Revisions history ── */}
+
           {song.revisions?.length > 0 && (
             <div className="glass" style={{ padding: 28, marginBottom: 28 }}>
               <h2 style={sectionTitle}>Revisions</h2>
