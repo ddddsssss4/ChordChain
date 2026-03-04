@@ -97,7 +97,7 @@ export function SongCard({
                             width: 64,
                             height: 64,
                             background: "linear-gradient(135deg, #f43f5e, #fb7185)",
-                            borderRadius: 16,
+                            borderRadius: "var(--radius-lg)",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -119,8 +119,8 @@ export function SongCard({
                             background: statusInfo.bg,
                             color: statusInfo.fg,
                             padding: "4px 12px",
-                            borderRadius: 100,
-                            fontSize: "0.65rem",
+                            borderRadius: "var(--radius-full)",
+                            fontSize: "var(--text-xs)",
                             fontWeight: 700,
                             letterSpacing: "0.06em",
                             backdropFilter: "blur(8px)",
@@ -135,7 +135,7 @@ export function SongCard({
                 <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14, zIndex: 10 }}>
                     <h3
                         className="truncate"
-                        style={{ fontSize: "1.35rem", fontFamily: "var(--font-body)", fontWeight: 600, letterSpacing: "-0.01em", color: "var(--text)" }}
+                        style={{ fontSize: "var(--text-xl)", fontFamily: "var(--font-body)", fontWeight: 600, letterSpacing: "-0.01em", color: "var(--text)" }}
                     >
                         {title}
                     </h3>
@@ -166,7 +166,7 @@ export function SongCard({
                             />
                             <span
                                 className="truncate"
-                                style={{ fontSize: "0.95rem", color: "var(--muted)", fontWeight: 500, transition: "color 0.2s" }}
+                                style={{ fontSize: "var(--text-sm)", color: "var(--muted)", fontWeight: 500, transition: "color 0.2s" }}
                                 onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text)")}
                                 onMouseLeave={(e) => (e.currentTarget.style.color = "var(--muted)")}
                             >
@@ -189,7 +189,7 @@ export function SongCard({
                             borderTop: "1px solid var(--border)",
                         }}
                     >
-                        <span style={{ fontSize: "0.95rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: "var(--text-sm)", color: "var(--muted)", whiteSpace: "nowrap" }}>
                             {contributorCount} contributor{contributorCount !== 1 ? "s" : ""}
                         </span>
                         <div
@@ -197,8 +197,8 @@ export function SongCard({
                                 background: "#374151",
                                 color: "#ffffff",
                                 padding: "5px 12px",
-                                borderRadius: 100,
-                                fontSize: "0.8rem",
+                                borderRadius: "var(--radius-full)",
+                                fontSize: "var(--text-xs)",
                                 fontWeight: 600,
                                 display: "flex",
                                 alignItems: "center",
