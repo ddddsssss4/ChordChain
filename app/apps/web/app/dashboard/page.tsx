@@ -150,11 +150,11 @@ export default function DashboardPage() {
                 <Navbar />
                 <main style={{ paddingTop: 120, minHeight: "100vh" }}>
                     <div className="container" style={{ maxWidth: 960 }}>
-                        <div className="skeleton" style={{ height: 100, borderRadius: 20, marginBottom: 24 }} />
-                        <div className="skeleton" style={{ height: 48, borderRadius: 12, marginBottom: 24 }} />
+                        <div className="skeleton" style={{ height: 100, borderRadius: "var(--radius-lg)", marginBottom: 24 }} />
+                        <div className="skeleton" style={{ height: 48, borderRadius: "var(--radius-md)", marginBottom: 24 }} />
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 20 }}>
                             {[1, 2, 3].map((i) => (
-                                <div key={i} className="skeleton" style={{ height: 260, borderRadius: 20 }} />
+                                <div key={i} className="skeleton" style={{ height: 260, borderRadius: "var(--radius-lg)" }} />
                             ))}
                         </div>
                     </div>
@@ -178,7 +178,7 @@ export default function DashboardPage() {
                     }}
                 >
                     <div>
-                        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "2rem", marginBottom: 16 }}>
+                        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-3xl)", marginBottom: 16 }}>
                             Connect your wallet
                         </h1>
                         <p style={{ color: "var(--muted)", marginBottom: 28 }}>
@@ -221,24 +221,17 @@ export default function DashboardPage() {
                     {/* Page header */}
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32, flexWrap: "wrap", gap: 12 }}>
                         <div>
-                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.8rem", fontWeight: 800 }}>
+                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-3xl)", fontWeight: 800 }}>
                                 Dashboard
                             </h1>
-                            <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: 4 }}>
+                            <p style={{ color: "var(--muted)", fontSize: "var(--text-sm)", marginTop: 4 }}>
                                 Your songs at a glance. Create, manage, and finalize.
                             </p>
                         </div>
                         <div style={{ display: "flex", gap: 12 }}>
                             {wallet && (
                                 <>
-                                    <button
-                                        className="btn btn-ghost"
-                                        onClick={handleInitPlatform}
-                                        disabled={initializingPlatform}
-                                        style={{ padding: "8px 20px" }}
-                                    >
-                                        <Rocket size={16} /> {initializingPlatform ? "Initializing..." : "Init Platform"}
-                                    </button>
+
                                     <button
                                         className="btn btn-ghost"
                                         onClick={() => router.push(`/profile/${wallet}`)}
@@ -284,14 +277,14 @@ export default function DashboardPage() {
                                     borderRight: i < 3 ? "1px solid var(--border)" : "none",
                                 }}
                             >
-                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.6rem", color: s.color }}>
+                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "var(--text-2xl)", color: s.color }}>
                                     {loadingSongs ? (
                                         <div className="skeleton" style={{ width: 36, height: 28, margin: "0 auto", display: "inline-block" }} />
                                     ) : (
                                         s.value
                                     )}
                                 </div>
-                                <div style={{ fontSize: "0.78rem", color: "var(--muted)", marginTop: 4, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                                <div style={{ fontSize: "var(--text-xs)", color: "var(--muted)", marginTop: 4, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                                     {s.label}
                                 </div>
                             </div>
@@ -318,16 +311,7 @@ export default function DashboardPage() {
                                     onChange={(e) => setTitle(e.target.value)}
                                     placeholder="Give your song a name"
                                     required
-                                    style={{
-                                        width: "100%",
-                                        background: "var(--surface)",
-                                        border: "1px solid var(--border)",
-                                        borderRadius: 10,
-                                        padding: "10px 14px",
-                                        color: "var(--text)",
-                                        fontSize: "0.95rem",
-                                        outline: "none",
-                                    }}
+                                    className="input-field"
                                 />
                             </div>
                             <div>
@@ -339,17 +323,8 @@ export default function DashboardPage() {
                                     onChange={(e) => setDescription(e.target.value)}
                                     placeholder="What&apos;s this song about?"
                                     rows={3}
-                                    style={{
-                                        width: "100%",
-                                        background: "var(--surface)",
-                                        border: "1px solid var(--border)",
-                                        borderRadius: 10,
-                                        padding: "10px 14px",
-                                        color: "var(--text)",
-                                        fontSize: "0.9rem",
-                                        outline: "none",
-                                        resize: "vertical",
-                                    }}
+                                    className="input-field"
+                                    style={{ resize: "vertical" }}
                                 />
                             </div>
                             <div>
@@ -363,16 +338,7 @@ export default function DashboardPage() {
                                     value={price}
                                     onChange={(e) => setPrice(e.target.value)}
                                     placeholder="e.g. 15.00"
-                                    style={{
-                                        width: "100%",
-                                        background: "var(--surface)",
-                                        border: "1px solid var(--border)",
-                                        borderRadius: 10,
-                                        padding: "10px 14px",
-                                        color: "var(--text)",
-                                        fontSize: "0.95rem",
-                                        outline: "none",
-                                    }}
+                                    className="input-field"
                                 />
                             </div>
                             <div>
@@ -387,16 +353,7 @@ export default function DashboardPage() {
                                     value={ownerRoyaltyPct}
                                     onChange={(e) => setOwnerRoyaltyPct(e.target.value)}
                                     placeholder="e.g. 5"
-                                    style={{
-                                        width: "100%",
-                                        background: "var(--surface)",
-                                        border: "1px solid var(--border)",
-                                        borderRadius: 10,
-                                        padding: "10px 14px",
-                                        color: "var(--text)",
-                                        fontSize: "0.95rem",
-                                        outline: "none",
-                                    }}
+                                    className="input-field"
                                 />
                             </div>
                             {formError && (
@@ -421,9 +378,9 @@ export default function DashboardPage() {
                                 onClick={() => setActiveTab(t)}
                                 style={{
                                     padding: "7px 18px",
-                                    borderRadius: 100,
+                                    borderRadius: "var(--radius-full)",
                                     border: "1px solid",
-                                    fontSize: "0.82rem",
+                                    fontSize: "var(--text-sm)",
                                     fontWeight: 600,
                                     cursor: "pointer",
                                     transition: "all 0.2s",
@@ -434,7 +391,7 @@ export default function DashboardPage() {
                             >
                                 {t}
                                 {t !== "All" && (
-                                    <span style={{ marginLeft: 6, opacity: 0.7, fontSize: "0.75rem" }}>
+                                    <span style={{ marginLeft: 6, opacity: 0.7, fontSize: "var(--text-xs)" }}>
                                         {t === "Draft" ? draftCount : t === "Pending" ? pendingCount : finalizedCount}
                                     </span>
                                 )}
@@ -458,7 +415,7 @@ export default function DashboardPage() {
                             <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>
                                 {activeTab === "All" ? "No songs yet" : `No ${activeTab.toLowerCase()} songs`}
                             </h3>
-                            <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                            <p style={{ color: "var(--muted)", fontSize: "var(--text-sm)" }}>
                                 {activeTab === "All"
                                     ? "Create your first song above to get started."
                                     : "Try a different filter or create a new song."}
