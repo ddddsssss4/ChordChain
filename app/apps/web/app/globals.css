@@ -1,4 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap");
+@import 'tailwindcss';
 
 /* ─── Design Tokens ─────────────────────────────────── */
 :root {
@@ -17,9 +18,20 @@
   --muted: #6b7280;
 
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 32px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-full: 9999px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
 
   --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.08);
@@ -130,20 +142,61 @@ h6 {
   box-shadow: var(--shadow-lg);
 }
 
+/* ─── Forms & Inputs ────────────────────────────────── */
+.input-field {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-field:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.1);
+}
+
 /* ─── Buttons ───────────────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   padding: 10px 22px;
-  border-radius: 100px;
+  border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   border: none;
   transition: transform 0.2s var(--ease-spring), background 0.2s, box-shadow 0.2s var(--ease-out);
   text-decoration: none;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: var(--text-xs);
+  gap: 6px;
+}
+
+.btn-lg {
+  padding: 14px 28px;
+  font-size: var(--text-base);
+  gap: 10px;
+}
+
+.btn-icon {
+  padding: 8px;
+  border-radius: var(--radius-full);
+}
+
+.btn-icon-sm {
+  padding: 6px;
+  border-radius: var(--radius-full);
 }
 
 .btn:active {
@@ -152,7 +205,7 @@ h6 {
 
 /* Primary Btn defaults to dark charcoal */
 .btn-primary {
-  background: #374151;
+  background: #101e35;
   color: #ffffff;
   box-shadow: none;
 }
@@ -164,7 +217,7 @@ h6 {
 
 /* Primary Btn in dark context */
 .dark-context .btn-primary {
-  background: linear-gradient(135deg, #7c3aed, #c026d3);
+  background: linear-gradient(135deg, #9b9d54, #d37726);
   color: #fff;
 }
 
