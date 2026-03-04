@@ -318,7 +318,7 @@ export default function ProfilePage() {
                                 style={{
                                     width: 110,
                                     height: 110,
-                                    borderRadius: "50%",
+                                    borderRadius: "var(--radius-full)",
                                     background: "#f4f4f5",
                                     border: "1px solid var(--border)",
                                     display: "flex",
@@ -346,7 +346,7 @@ export default function ProfilePage() {
                                         <div className="skeleton" style={{ width: 160, height: 32 }} />
                                     ) : (
                                         <>
-                                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", fontWeight: 800, color: "var(--text)" }}>
+                                            <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-2xl)", fontWeight: 800, color: "var(--text)" }}>
                                                 {username ? `@${username}` : `${wallet.slice(0, 6)}…${wallet.slice(-4)}`}
                                             </h1>
                                             {username && <TapestryBadge username={username} />}
@@ -357,11 +357,11 @@ export default function ProfilePage() {
                                 {loadingProfile ? (
                                     <div className="skeleton" style={{ width: 240, height: 18, marginBottom: 20 }} />
                                 ) : bio ? (
-                                    <p style={{ color: "var(--muted)", fontSize: "0.95rem", lineHeight: 1.5, marginBottom: 20 }}>
+                                    <p style={{ color: "var(--muted)", fontSize: "var(--text-sm)", lineHeight: 1.5, marginBottom: 20 }}>
                                         {bio}
                                     </p>
                                 ) : (
-                                    <p style={{ color: "var(--border-hover)", fontSize: "0.95rem", marginBottom: 20 }}>
+                                    <p style={{ color: "var(--border-hover)", fontSize: "var(--text-sm)", marginBottom: 20 }}>
                                         No bio set yet.
                                     </p>
                                 )}
@@ -378,14 +378,14 @@ export default function ProfilePage() {
                                                 style={{ cursor: s.onClick ? "pointer" : "default" }}
                                                 onClick={s.onClick}
                                             >
-                                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.2rem", color: "var(--text)" }}>
+                                                <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "var(--text-xl)", color: "var(--text)" }}>
                                                     {loadingProfile && s.label !== "Songs" ? (
                                                         <div className="skeleton" style={{ width: 36, height: 22, display: "inline-block" }} />
                                                     ) : (
                                                         s.value
                                                     )}
                                                 </div>
-                                                <div style={{ color: "var(--muted)", fontSize: "0.8rem", marginTop: 2 }}>{s.label}</div>
+                                                <div style={{ color: "var(--muted)", fontSize: "var(--text-xs)", marginTop: 2 }}>{s.label}</div>
                                             </div>
                                             {i < 2 && (
                                                 <div style={{ width: 1, height: 28, background: "var(--border)" }} />
@@ -425,7 +425,7 @@ export default function ProfilePage() {
                                             {followLoading ? "…" : isFollowing ? "Unfollow" : "Follow"}
                                         </button>
                                     ) : null}
-                                    <span style={{ fontSize: "0.85rem", color: "var(--muted)", fontFamily: "monospace" }}>
+                                    <span style={{ fontSize: "var(--text-sm)", color: "var(--muted)", fontFamily: "monospace" }}>
                                         {wallet.slice(0, 6)}…{wallet.slice(-6)}
                                     </span>
                                 </div>
@@ -437,12 +437,12 @@ export default function ProfilePage() {
                     {(showFollowers || showFollowing) && (
                         <div className="glass" style={{ padding: "28px 32px", marginBottom: 28 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.1rem" }}>
+                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-lg)" }}>
                                     {showFollowers ? "Followers" : "Following"}
                                 </h3>
                                 <button
                                     className="btn btn-ghost"
-                                    style={{ padding: "6px 16px", fontSize: "0.8rem" }}
+                                    style={{ padding: "6px 16px", fontSize: "var(--text-xs)" }}
                                     onClick={() => { setShowFollowers(false); setShowFollowing(false); }}
                                 >
                                     Close
@@ -470,7 +470,7 @@ export default function ProfilePage() {
                                                 gap: 12,
                                                 padding: "10px 14px",
                                                 background: "var(--surface-hover)",
-                                                borderRadius: 10,
+                                                borderRadius: "var(--radius-md)",
                                                 border: "1px solid var(--border)",
                                                 textDecoration: "none",
                                                 color: "var(--text)",
@@ -481,18 +481,18 @@ export default function ProfilePage() {
                                                 style={{
                                                     width: 36,
                                                     height: 36,
-                                                    borderRadius: "50%",
+                                                    borderRadius: "var(--radius-full)",
                                                     background: `linear-gradient(135deg, hsl(${u.id.charCodeAt(0) % 360},70%,40%), hsl(${(u.id.charCodeAt(0) + 80) % 360},80%,60%))`,
                                                     flexShrink: 0,
                                                     display: "flex",
                                                     alignItems: "center",
                                                     justifyContent: "center",
-                                                    fontSize: "0.85rem",
+                                                    fontSize: "var(--text-sm)",
                                                 }}
                                             >
                                                 <Music size={18} strokeWidth={1.5} />
                                             </div>
-                                            <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>@{u.username}</span>
+                                            <span style={{ fontWeight: 600, fontSize: "var(--text-sm)" }}>@{u.username}</span>
                                             <TapestryBadge username={u.username} size="sm" showLabel={false} />
                                         </a>
                                     ))}
@@ -522,31 +522,22 @@ export default function ProfilePage() {
                                 onClick={(e) => e.stopPropagation()}
                                 onSubmit={handleSaveProfile}
                             >
-                                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.3rem", marginBottom: 4 }}>
+                                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-xl)", marginBottom: 4 }}>
                                     Edit Profile
                                 </h2>
                                 <div>
-                                    <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                    <label style={{ fontSize: "var(--text-xs)", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                                         Username
                                     </label>
                                     <input
                                         type="text"
                                         value={editUsername}
                                         onChange={(e) => setEditUsername(e.target.value)}
-                                        style={{
-                                            width: "100%",
-                                            background: "var(--surface)",
-                                            border: "1px solid var(--border)",
-                                            borderRadius: 10,
-                                            padding: "10px 14px",
-                                            color: "var(--text)",
-                                            fontSize: "0.95rem",
-                                            outline: "none",
-                                        }}
+                                        className="input-field"
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                    <label style={{ fontSize: "var(--text-xs)", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                                         Image URL
                                     </label>
                                     <input
@@ -554,38 +545,20 @@ export default function ProfilePage() {
                                         value={editImageUrl}
                                         onChange={(e) => setEditImageUrl(e.target.value)}
                                         placeholder="https://example.com/image.jpg"
-                                        style={{
-                                            width: "100%",
-                                            background: "var(--surface)",
-                                            border: "1px solid var(--border)",
-                                            borderRadius: 10,
-                                            padding: "10px 14px",
-                                            color: "var(--text)",
-                                            fontSize: "0.95rem",
-                                            outline: "none",
-                                            marginBottom: 18,
-                                        }}
+                                        className="input-field"
+                                        style={{ marginBottom: 18 }}
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ fontSize: "0.78rem", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                                    <label style={{ fontSize: "var(--text-xs)", color: "var(--muted)", display: "block", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>
                                         Bio
                                     </label>
                                     <textarea
                                         value={editBio}
                                         onChange={(e) => setEditBio(e.target.value)}
                                         rows={3}
-                                        style={{
-                                            width: "100%",
-                                            background: "var(--surface)",
-                                            border: "1px solid var(--border)",
-                                            borderRadius: 10,
-                                            padding: "10px 14px",
-                                            color: "var(--text)",
-                                            fontSize: "0.9rem",
-                                            outline: "none",
-                                            resize: "vertical",
-                                        }}
+                                        className="input-field"
+                                        style={{ resize: "vertical" }}
                                     />
                                 </div>
                                 <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
@@ -613,7 +586,7 @@ export default function ProfilePage() {
                                     background: "none",
                                     border: "none",
                                     padding: "0 0 16px 0",
-                                    fontSize: "1.1rem",
+                                    fontSize: "var(--text-lg)",
                                     fontWeight: 700,
                                     fontFamily: "var(--font-display)",
                                     color: activeTab === t.id ? "var(--text)" : "var(--muted)",
@@ -639,7 +612,7 @@ export default function ProfilePage() {
                                 <div className="glass" style={{ padding: "56px 40px", textAlign: "center", marginBottom: 80 }}>
                                     <div style={{ marginBottom: 16 }}><Music size={40} color="var(--muted)" strokeWidth={1.5} /></div>
                                     <h3 style={{ fontFamily: "var(--font-display)", marginBottom: 8 }}>No songs yet</h3>
-                                    <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+                                    <p style={{ color: "var(--muted)", fontSize: "var(--text-sm)" }}>
                                         {isSelf ? "Head to the Dashboard to create your first song." : "This artist hasn't published any songs yet."}
                                     </p>
                                 </div>
@@ -672,7 +645,7 @@ export default function ProfilePage() {
                     {activeTab === "COMMENTS" && (
                         <div style={{ paddingBottom: 80 }}>
                             <div className="glass" style={{ padding: 32 }}>
-                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>
+                                <h3 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-lg)", marginBottom: 20 }}>
                                     Join the discussion
                                 </h3>
 
@@ -687,8 +660,8 @@ export default function ProfilePage() {
                                             background: "var(--surface)",
                                             border: "1px solid var(--border)",
                                             padding: "12px 20px",
-                                            borderRadius: 100,
-                                            fontSize: "0.95rem",
+                                            borderRadius: "var(--radius-full)",
+                                            fontSize: "var(--text-sm)",
                                             color: "var(--text)",
                                             outline: "none",
                                         }}
@@ -696,9 +669,8 @@ export default function ProfilePage() {
                                     />
                                     <button
                                         type="submit"
-                                        className="btn btn-primary"
+                                        className="btn btn-primary btn-lg"
                                         disabled={!myWallet || !commentText.trim() || postingComment}
-                                        style={{ borderRadius: 100, padding: "0 24px" }}
                                     >
                                         {postingComment ? "..." : "Post"}
                                     </button>
@@ -707,7 +679,7 @@ export default function ProfilePage() {
                                 {loadingComments ? (
                                     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                                         {[1, 2].map(i => (
-                                            <div key={i} className="skeleton" style={{ height: 80, borderRadius: 16 }} />
+                                            <div key={i} className="skeleton" style={{ height: 80, borderRadius: "var(--radius-lg)" }} />
                                         ))}
                                     </div>
                                 ) : comments.length === 0 ? (
@@ -723,7 +695,7 @@ export default function ProfilePage() {
                                                     style={{
                                                         width: 40,
                                                         height: 40,
-                                                        borderRadius: "50%",
+                                                        borderRadius: "var(--radius-full)",
                                                         background: "var(--surface-hover)",
                                                         display: "flex",
                                                         alignItems: "center",
@@ -745,11 +717,11 @@ export default function ProfilePage() {
                                                 </div>
                                                 <div style={{ flex: 1 }}>
                                                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                                                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>
+                                                        <span style={{ fontWeight: 600, fontSize: "var(--text-sm)" }}>
                                                             @{c.author.username}
                                                         </span>
                                                         <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
-                                                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
+                                                        <span style={{ fontSize: "var(--text-xs)", color: "var(--muted)" }}>
                                                             {new Date(c.comment.createdAt).toLocaleDateString()}
                                                         </span>
                                                         {myWallet && c.author.walletAddress === myWallet && (
@@ -770,7 +742,7 @@ export default function ProfilePage() {
                                                             </button>
                                                         )}
                                                     </div>
-                                                    <p style={{ fontSize: "0.95rem", lineHeight: 1.5, color: "var(--text)" }}>
+                                                    <p style={{ fontSize: "var(--text-sm)", lineHeight: 1.5, color: "var(--text)" }}>
                                                         {c.comment.text}
                                                     </p>
                                                 </div>

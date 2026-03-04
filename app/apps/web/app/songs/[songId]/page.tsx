@@ -438,7 +438,7 @@ export default function SongPage() {
       await Songs.reviewContribution(songId, contributionId, { status });
       await loadSong();
     } catch (e: any) {
-      alert(e.message);
+      toast.error(e.message);
     }
   }
 
@@ -552,7 +552,7 @@ export default function SongPage() {
       // Step 6: Confirm purchase with backend to store purchase record
       await Finalization.confirmBuy(songId, wallet, signature);
 
-      alert("Song purchased successfully!");
+      toast.success("Song purchased successfully!");
       await loadSong();
     } catch (e: any) {
       console.error("Buy error:", e);
@@ -608,7 +608,7 @@ export default function SongPage() {
 
       await Finalization.confirmUpdate(songId, signature);
 
-      alert("Price updated successfully!");
+      toast.success("Price updated successfully!");
       setShowUpdatePrice(false);
       setNewPrice("");
       await loadSong();
@@ -630,7 +630,7 @@ export default function SongPage() {
           <div className="container" style={{ maxWidth: 860 }}>
             <div
               className="skeleton"
-              style={{ height: 60, borderRadius: 12, marginBottom: 24 }}
+              style={{ height: 60, borderRadius: "var(--radius-md)", marginBottom: 24 }}
             />
             <div
               style={{
@@ -641,11 +641,11 @@ export default function SongPage() {
             >
               <div
                 className="skeleton"
-                style={{ height: 240, borderRadius: 20 }}
+                style={{ height: 240, borderRadius: "var(--radius-lg)" }}
               />
               <div
                 className="skeleton"
-                style={{ height: 240, borderRadius: 20 }}
+                style={{ height: 240, borderRadius: "var(--radius-lg)" }}
               />
             </div>
           </div>
@@ -661,7 +661,7 @@ export default function SongPage() {
         <main
           style={{ paddingTop: 120, textAlign: "center", minHeight: "100vh" }}
         >
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "2rem" }}>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-3xl)" }}>
             Song not found
           </h1>
         </main>
@@ -673,7 +673,7 @@ export default function SongPage() {
 
   const sectionTitle: React.CSSProperties = {
     fontFamily: "var(--font-display)",
-    fontSize: "1.05rem",
+    fontSize: "var(--text-lg)",
     marginBottom: 18,
     color: "var(--muted)",
   };
@@ -682,15 +682,15 @@ export default function SongPage() {
     width: "100%",
     background: "var(--surface)",
     border: "1px solid var(--border)",
-    borderRadius: 10,
+    borderRadius: "var(--radius-md)",
     padding: "10px 14px",
     color: "var(--text)",
-    fontSize: "0.9rem",
+    fontSize: "var(--text-sm)",
     outline: "none",
   };
 
   const labelStyle: React.CSSProperties = {
-    fontSize: "0.75rem",
+    fontSize: "var(--text-xs)",
     color: "var(--muted)",
     display: "block",
     marginBottom: 5,
@@ -708,7 +708,7 @@ export default function SongPage() {
     try {
       if (song.status === "DRAFT") {
         await Songs.delete(songId);
-        alert("Draft deleted successfully.");
+        toast.success("Draft deleted successfully.");
         router.push("/dashboard");
       } else if (song.status === "FINALIZED") {
         const prepRes = await Finalization.prepareDelete(songId);
@@ -737,7 +737,7 @@ export default function SongPage() {
         const signature = extractSignature(txResult);
         await Finalization.confirmDelete(songId, signature);
 
-        alert("Song deleted successfully from blockchain.");
+        toast.success("Song deleted successfully from blockchain.");
         router.push("/dashboard");
       } else {
         throw new Error("Cannot delete a song that is pending finalization.");
@@ -765,7 +765,7 @@ export default function SongPage() {
               gap: 16,
               padding: "14px 20px",
               marginBottom: 24,
-              borderRadius: 16,
+              borderRadius: "var(--radius-lg)",
             }}
           >
             {/* Left: Owner avatar + name + Tapestry */}
@@ -851,13 +851,13 @@ export default function SongPage() {
                   alignItems: "center",
                   gap: 5,
                   padding: "6px 14px",
-                  borderRadius: 100,
+                  borderRadius: "var(--radius-full)",
                   border: "1px solid",
                   borderColor: liked ? "rgba(236,72,153,0.5)" : "var(--border)",
                   background: liked ? "rgba(236,72,153,0.12)" : "transparent",
                   color: liked ? "#ec4899" : "var(--muted)",
                   cursor: myProfile ? "pointer" : "not-allowed",
-                  fontSize: "0.88rem",
+                  fontSize: "var(--text-sm)",
                   fontWeight: 600,
                   transition: "all 0.2s",
                 }}
@@ -873,8 +873,8 @@ export default function SongPage() {
                     background: "rgba(16,185,129,0.15)",
                     color: "#10b981",
                     padding: "5px 12px",
-                    borderRadius: 100,
-                    fontSize: "0.82rem",
+                    borderRadius: "var(--radius-full)",
+                    fontSize: "var(--text-sm)",
                     fontWeight: 700,
                     whiteSpace: "nowrap",
                   }}
@@ -888,8 +888,8 @@ export default function SongPage() {
                 style={{
                   ...statusStyle,
                   padding: "5px 12px",
-                  borderRadius: 100,
-                  fontSize: "0.72rem",
+                  borderRadius: "var(--radius-full)",
+                  fontSize: "var(--text-xs)",
                   fontWeight: 700,
                   letterSpacing: "0.05em",
                   textTransform: "uppercase",
@@ -901,126 +901,77 @@ export default function SongPage() {
             </div>
           </div>
 
-          {/* ── Main 2-column grid: Left = Lyrics + Royalty/Contributors | Right = Actions + Discussion ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 260px", gap: 20, marginBottom: 28, alignItems: "start" }}>
+          {/* ── Main 2-column layout: Lyrics left, Actions right ── */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 200px", gap: 20, marginBottom: 28 }}>
 
-            {/* ═══ LEFT COLUMN: Lyrics + Royalty/Contributors ═══ */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* LEFT: Lyrics card */}
+            <div
+              style={{
+                background: "rgba(255,253,245,0.97)",
+                border: "1.5px solid rgba(0,0,0,0.12)",
+                borderRadius: "var(--radius-lg)",
+                padding: "28px 32px",
+                minHeight: 220,
+                position: "relative",
+              }}
+            >
+              {/* Decorative music icon watermark */}
+              <div style={{ position: "absolute", bottom: 20, right: 24, opacity: 0.06, pointerEvents: "none" }}>
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="white">
+                  <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
+                </svg>
+              </div>
 
-              {/* Lyrics card */}
-              <div
+              <h2
                 style={{
-                  background: "rgba(255,253,245,0.97)",
-                  border: "1.5px solid rgba(0,0,0,0.12)",
-                  borderRadius: 16,
-                  padding: "28px 32px",
-                  minHeight: 220,
-                  position: "relative",
+                  fontFamily: "var(--font-display)",
+                  fontSize: "var(--text-lg)",
+                  fontWeight: 700,
+                  marginBottom: 18,
+                  color: "#111",
                 }}
               >
-                {/* Decorative music icon watermark */}
-                <div style={{ position: "absolute", bottom: 20, right: 24, opacity: 0.06, pointerEvents: "none" }}>
-                  <svg width="80" height="80" viewBox="0 0 24 24" fill="white">
-                    <path d="M21 3v11c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V7h-7v7c0 2.21-1.79 4-4 4s-4-1.79-4-4 1.79-4 4-4c.34 0 .67.04 1 .12V3h12z" />
-                  </svg>
-                </div>
+                Lyrics
+              </h2>
 
-                <h2
+              {song.revisions?.length > 0 && song.revisions[song.revisions.length - 1]?.lyrics ? (
+                <p
                   style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "1.05rem",
-                    fontWeight: 700,
-                    marginBottom: 18,
-                    color: "#111",
+                    fontStyle: "italic",
+                    fontSize: "1rem",
+                    lineHeight: 1.75,
+                    color: "#1a1a1a",
+                    whiteSpace: "pre-wrap",
+                    fontWeight: 500,
+                    position: "relative",
+                    zIndex: 1,
                   }}
                 >
-                  Lyrics
-                </h2>
+                  {song.revisions[song.revisions.length - 1].lyrics}
+                </p>
+              ) : song.description ? (
+                <p
+                  style={{
+                    fontStyle: "italic",
+                    fontSize: "1rem",
+                    lineHeight: 1.75,
+                    color: "#1a1a1a",
+                    whiteSpace: "pre-wrap",
+                    fontWeight: 500,
+                    position: "relative",
+                    zIndex: 1,
+                  }}
+                >
+                  {song.description}
+                </p>
+              ) : (
+                <p style={{ color: "#888", fontStyle: "italic", fontSize: "0.9rem" }}>
+                  No lyrics added yet.
+                </p>
+              )}
+            </div>
 
-                {song.revisions?.length > 0 && song.revisions[song.revisions.length - 1]?.lyrics ? (
-                  <p
-                    style={{
-                      fontStyle: "italic",
-                      fontSize: "1rem",
-                      lineHeight: 1.75,
-                      color: "#1a1a1a",
-                      whiteSpace: "pre-wrap",
-                      fontWeight: 500,
-                      position: "relative",
-                      zIndex: 1,
-                    }}
-                  >
-                    {song.revisions[song.revisions.length - 1].lyrics}
-                  </p>
-                ) : song.description ? (
-                  <p
-                    style={{
-                      fontStyle: "italic",
-                      fontSize: "1rem",
-                      lineHeight: 1.75,
-                      color: "#1a1a1a",
-                      whiteSpace: "pre-wrap",
-                      fontWeight: 500,
-                      position: "relative",
-                      zIndex: 1,
-                    }}
-                  >
-                    {song.description}
-                  </p>
-                ) : (
-                  <p style={{ color: "#888", fontStyle: "italic", fontSize: "0.9rem" }}>
-                    No lyrics added yet.
-                  </p>
-                )}
-              </div>
-              {/* ─── Royalty + Contributors inside left column ─── */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                {/* Splits */}
-                <div className="glass" style={{ padding: 22 }}>
-                  <h2 style={sectionTitle}>Royalty Splits</h2>
-                  {song.splits?.length > 0 ? (
-                    <SharesBar splits={song.splits} />
-                  ) : (
-                    <p style={{ color: "var(--muted)", fontSize: "0.82rem" }}>No splits yet.</p>
-                  )}
-                </div>
-                {/* Contributors */}
-                {(song.status === "DRAFT" || song.status === "FINALIZED") && (
-                  <div className="glass" style={{ padding: 22 }}>
-                    <h2 style={sectionTitle}>Contributors</h2>
-                    {song.contributions?.length > 0 ? (
-                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        {song.contributions.map((c: any, i: number) => (
-                          <div key={c.id ?? i} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", background: "var(--surface-hover)", borderRadius: 8, border: "1px solid var(--border)" }}>
-                            <div style={{ width: 30, height: 30, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360},70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360},80%,60%))`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <Music size={14} strokeWidth={1.5} />
-                            </div>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontWeight: 600, fontSize: "0.78rem", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                {c.contributorId.slice(0, 5)}…{c.contributorId.slice(-4)}
-                                {c.requestedCut != null && <span style={{ color: "#a855f7", fontSize: "0.72rem", fontWeight: 700 }}>{c.requestedCut} SOL</span>}
-                                <span style={{ fontSize: "0.6rem", padding: "1px 5px", borderRadius: 3, background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>{c.status}</span>
-                              </div>
-                              <div style={{ fontSize: "0.7rem", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
-                            </div>
-                            {isOwner && c.status === "PENDING" && (
-                              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                                <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "3px 6px", borderRadius: 5, border: "none", fontSize: "0.65rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
-                                <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "3px 6px", borderRadius: 5, border: "none", fontSize: "0.65rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p style={{ color: "var(--muted)", fontSize: "0.82rem" }}>No contributors yet.</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>{/* end left column */}
-
-            {/* ═══ RIGHT COLUMN: Actions + Discussion ═══ */}
+            {/* RIGHT: Action buttons sidebar */}
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
               {/* Buy / Already owner (for non-owners of finalized songs) */}
@@ -1035,9 +986,9 @@ export default function SongPage() {
                         color: "#8b5cf6",
                         border: "1px solid rgba(139,92,246,0.3)",
                         padding: "10px 16px",
-                        borderRadius: 12,
+                        borderRadius: "var(--radius-md)",
                         fontWeight: 700,
-                        fontSize: "0.9rem",
+                        fontSize: "var(--text-sm)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -1056,9 +1007,9 @@ export default function SongPage() {
                           color: "#fff",
                           border: "none",
                           padding: "10px 16px",
-                          borderRadius: 12,
+                          borderRadius: "var(--radius-md)",
                           fontWeight: 700,
-                          fontSize: "0.9rem",
+                          fontSize: "var(--text-sm)",
                           cursor: buying ? "not-allowed" : "pointer",
                           opacity: buying ? 0.7 : 1,
                           width: "100%",
@@ -1067,7 +1018,7 @@ export default function SongPage() {
                         {buying ? "Processing..." : "Buy Song"}
                       </button>
                       {buyError && (
-                        <span style={{ color: "#f87171", fontSize: "0.75rem", fontWeight: 600 }}>
+                        <span style={{ color: "#f87171", fontSize: "var(--text-xs)", fontWeight: 600 }}>
                           {buyError}
                         </span>
                       )}
@@ -1087,9 +1038,9 @@ export default function SongPage() {
                       color: "#fff",
                       border: "1px solid rgba(255,255,255,0.1)",
                       padding: "10px 16px",
-                      borderRadius: 12,
+                      borderRadius: "var(--radius-md)",
                       fontWeight: 700,
-                      fontSize: "0.88rem",
+                      fontSize: "var(--text-sm)",
                       cursor: finalizing ? "not-allowed" : "pointer",
                       opacity: finalizing ? 0.7 : 1,
                       width: "100%",
@@ -1102,7 +1053,7 @@ export default function SongPage() {
                     <Zap size={14} /> {finalizing ? "Finalizing…" : "Finalize On-Chain"}
                   </button>
                   {finalizeError && (
-                    <span style={{ color: "#f87171", fontSize: "0.75rem" }}>{finalizeError}</span>
+                    <span style={{ color: "#f87171", fontSize: "var(--text-xs)" }}>{finalizeError}</span>
                   )}
                 </>
               )}
@@ -1117,9 +1068,9 @@ export default function SongPage() {
                       color: "#8b5cf6",
                       border: "1px solid rgba(139,92,246,0.3)",
                       padding: "10px 16px",
-                      borderRadius: 12,
+                      borderRadius: "var(--radius-md)",
                       fontWeight: 700,
-                      fontSize: "0.88rem",
+                      fontSize: "var(--text-sm)",
                       cursor: "pointer",
                       width: "100%",
                     }}
@@ -1138,10 +1089,10 @@ export default function SongPage() {
                         style={{
                           background: "var(--surface)",
                           border: "1px solid var(--border)",
-                          borderRadius: 8,
+                          borderRadius: "var(--radius-sm)",
                           padding: "8px 12px",
                           color: "var(--text)",
-                          fontSize: "0.85rem",
+                          fontSize: "var(--text-sm)",
                           outline: "none",
                           width: "100%",
                         }}
@@ -1154,9 +1105,9 @@ export default function SongPage() {
                           color: "#fff",
                           border: "none",
                           padding: "8px 12px",
-                          borderRadius: 8,
+                          borderRadius: "var(--radius-sm)",
                           fontWeight: 700,
-                          fontSize: "0.85rem",
+                          fontSize: "var(--text-sm)",
                           cursor: updatingPrice ? "not-allowed" : "pointer",
                           opacity: updatingPrice ? 0.7 : 1,
                           width: "100%",
@@ -1183,9 +1134,9 @@ export default function SongPage() {
                       color: "#f87171",
                       border: "1px solid rgba(239,100,100,0.25)",
                       padding: "10px 16px",
-                      borderRadius: 12,
+                      borderRadius: "var(--radius-md)",
                       fontWeight: 700,
-                      fontSize: "0.88rem",
+                      fontSize: "var(--text-sm)",
                       cursor: deleting ? "not-allowed" : "pointer",
                       opacity: deleting ? 0.7 : 1,
                       width: "100%",
@@ -1208,9 +1159,9 @@ export default function SongPage() {
                     color: "var(--muted)",
                     border: "1px solid var(--border)",
                     padding: "10px 16px",
-                    borderRadius: 12,
+                    borderRadius: "var(--radius-md)",
                     fontWeight: 600,
-                    fontSize: "0.85rem",
+                    fontSize: "var(--text-sm)",
                     cursor: "pointer",
                     width: "100%",
                   }}
@@ -1228,9 +1179,9 @@ export default function SongPage() {
                     color: "var(--muted)",
                     border: "1px solid var(--border)",
                     padding: "10px 16px",
-                    borderRadius: 12,
+                    borderRadius: "var(--radius-md)",
                     fontWeight: 600,
-                    fontSize: "0.85rem",
+                    fontSize: "var(--text-sm)",
                     cursor: "pointer",
                     width: "100%",
                   }}
@@ -1254,88 +1205,15 @@ export default function SongPage() {
                     color: "#4ade80",
                     border: "1px solid rgba(74,222,128,0.2)",
                     padding: "10px 16px",
-                    borderRadius: 12,
+                    borderRadius: "var(--radius-md)",
                     fontWeight: 600,
-                    fontSize: "0.82rem",
+                    fontSize: "var(--text-sm)",
                     textDecoration: "none",
                     width: "100%",
                   }}
                 >
                   View on Solscan ↗
                 </a>
-              )}
-            </div>
-
-            {/* ── Comments (inline in sidebar) ── */}
-            <div className="glass" style={{ padding: "20px 18px", marginTop: 12 }}>
-              <h3 style={{ fontFamily: "var(--font-display)", fontSize: "0.95rem", fontWeight: 700, marginBottom: 14 }}>Discussion</h3>
-
-              {myProfile ? (
-                <form onSubmit={postComment} style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
-                  <input
-                    type="text"
-                    value={commentText}
-                    onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Write a comment..."
-                    style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", padding: "9px 14px", borderRadius: 10, fontSize: "0.85rem", color: "var(--text)", outline: "none" }}
-                    disabled={posting}
-                  />
-                  <button type="submit" className="btn btn-primary" disabled={posting || !commentText.trim()} style={{ borderRadius: 10, padding: "8px 0", fontSize: "0.82rem", width: "100%", justifyContent: "center" }}>
-                    {posting ? "..." : "Post"}
-                  </button>
-                </form>
-              ) : wallet ? (
-                <div style={{ marginBottom: 16, padding: "14px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 10 }}>
-                  <p style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 10 }}>Create a username to comment.</p>
-                  <form onSubmit={handleCreateProfile} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <input type="text" value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} placeholder="Choose a username..." disabled={creatingProfile} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid var(--border)", padding: "8px 12px", borderRadius: 8, fontSize: "0.82rem", color: "var(--text)", outline: "none", width: "100%" }} />
-                    <button type="submit" disabled={creatingProfile || !createUsername.trim()} className="btn btn-primary" style={{ padding: "8px 0", borderRadius: 8, fontSize: "0.82rem", width: "100%", justifyContent: "center" }}>
-                      {creatingProfile ? "Creating..." : "Create"}
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                <p style={{ color: "var(--muted)", fontSize: "0.82rem", marginBottom: 16 }}>Connect your wallet to comment.</p>
-              )}
-
-              {commentsLoading ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  {[1, 2].map((i) => (<div key={i} className="skeleton" style={{ height: 60, borderRadius: 12 }} />))}
-                </div>
-              ) : comments.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "20px 0", color: "var(--muted)" }}>
-                  <MessageSquare size={24} style={{ marginBottom: 8, opacity: 0.4 }} />
-                  <p style={{ fontSize: "0.82rem" }}>No comments yet.</p>
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: 14, maxHeight: 420, overflowY: "auto" }}>
-                  {comments.map((c) => (
-                    <div key={c.comment.id} style={{ display: "flex", gap: 10 }}>
-                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: "var(--surface-hover)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
-                        {c.author.profileImage ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                        ) : (
-                          <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360},70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360},80%,60%))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <Music size={14} strokeWidth={1.5} />
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2, flexWrap: "wrap" }}>
-                          <span style={{ fontWeight: 600, fontSize: "0.8rem" }}>@{c.author.username}</span>
-                          <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
-                          {myProfile?.id === c.author.id && (
-                            <button onClick={() => handleDeleteComment(c.comment.id)} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", padding: 2, opacity: 0.8 }} title="Delete">
-                              <Trash2 size={12} />
-                            </button>
-                          )}
-                        </div>
-                        <p style={{ fontSize: "0.82rem", lineHeight: 1.45, color: "var(--text)", wordBreak: "break-word" }}>{c.comment.text}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               )}
             </div>
           </div>
@@ -1392,26 +1270,71 @@ export default function SongPage() {
             </div>
           )}
 
+          {/* ── Two-column: Royalty Splits + Contributors ── */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20, marginBottom: 28 }}>
+            {/* Splits */}
+            <div className="glass" style={{ padding: 28 }}>
+              <h2 style={sectionTitle}>Royalty Splits</h2>
+              {song.splits?.length > 0 ? (
+                <SharesBar splits={song.splits} />
+              ) : (
+                <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No splits defined yet. Accept contributions to set up splits.</p>
+              )}
+            </div>
+
+            {/* Contributors */}
+            {(song.status === "DRAFT" || song.status === "FINALIZED") && (
+              <div className="glass" style={{ padding: 28 }}>
+                <h2 style={sectionTitle}>Contributors</h2>
+                {song.contributions?.length > 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {song.contributions.map((c: any, i: number) => (
+                      <div key={c.id ?? i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 14px", background: "var(--surface-hover)", borderRadius: 10, border: "1px solid var(--border)" }}>
+                        <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${c.contributorId.charCodeAt(0) % 360},70%,40%), hsl(${(c.contributorId.charCodeAt(0) + 80) % 360},80%,60%))`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <Music size={18} strokeWidth={1.5} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            {c.contributorId.slice(0, 6)}…{c.contributorId.slice(-4)}
+                            {c.requestedCut != null && <span style={{ color: "#a855f7", fontSize: "var(--text-xs)", fontWeight: 700 }}>{c.requestedCut} SOL</span>}
+                            <span style={{ fontSize: "var(--text-xs)", padding: "2px 6px", borderRadius: "var(--radius-sm)", background: "rgba(255,255,255,0.1)", textTransform: "uppercase" }}>{c.status}</span>
+                          </div>
+                          <div style={{ fontSize: "var(--text-xs)", color: "var(--muted)" }}>{c.role}{c.content ? ` • ${c.content}` : ""}</div>
+                        </div>
+                        {isOwner && c.status === "PENDING" && (
+                          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                            <button type="button" onClick={() => handleReviewContribution(c.id, "ACCEPTED")} style={{ background: "#22c55e", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>✓</button>
+                            <button type="button" onClick={() => handleReviewContribution(c.id, "REJECTED")} style={{ background: "#ef4444", color: "white", padding: "4px 8px", borderRadius: 6, border: "none", fontSize: "0.7rem", cursor: "pointer", fontWeight: "bold" }}>×</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>No contributors yet.</p>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* ── Revisions history ── */}
-
           {song.revisions?.length > 0 && (
             <div className="glass" style={{ padding: 28, marginBottom: 28 }}>
               <h2 style={sectionTitle}>Revisions</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {song.revisions.map((r: any, i: number) => (
-                  <div key={r.id ?? i} style={{ padding: "14px 16px", background: "var(--surface-hover)", borderRadius: 12, border: "1px solid var(--border)" }}>
+                  <div key={r.id ?? i} style={{ padding: "14px 16px", background: "var(--surface-hover)", borderRadius: "var(--radius-md)", border: "1px solid var(--border)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                      <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{r.versionName}</span>
-                      <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ""}</span>
+                      <span style={{ fontWeight: 700, fontSize: "var(--text-sm)" }}>{r.versionName}</span>
+                      <span style={{ fontSize: "var(--text-xs)", color: "var(--muted)" }}>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ""}</span>
                     </div>
                     {r.lyrics && (
-                      <p style={{ fontSize: "0.82rem", color: "var(--muted)", whiteSpace: "pre-wrap", maxHeight: 80, overflow: "hidden" }}>
+                      <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", whiteSpace: "pre-wrap", maxHeight: 80, overflow: "hidden" }}>
                         {r.lyrics.slice(0, 200)}{r.lyrics.length > 200 ? "…" : ""}
                       </p>
                     )}
                     {r.audioUrl && (
-                      <a href={r.audioUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "0.8rem", color: "#7c3aed", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6 }}>
+                      <a href={r.audioUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "var(--text-sm)", color: "#7c3aed", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6 }}>
                         <Headphones size={14} /> Audio link ↗
                       </a>
                     )}
@@ -1421,7 +1344,80 @@ export default function SongPage() {
             </div>
           )}
 
+          {/* ── Comments Section ── */}
+          <div className="glass" style={{ padding: 32, marginBottom: 28 }}>
+            <h3 style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem", marginBottom: 20 }}>Join the discussion</h3>
 
+            {myProfile ? (
+              <form onSubmit={postComment} style={{ marginBottom: 32, display: "flex", gap: 16 }}>
+                <input
+                  type="text"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder="Write a comment..."
+                  style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", padding: "12px 20px", borderRadius: "var(--radius-full)", fontSize: "var(--text-sm)", color: "var(--text)", outline: "none" }}
+                  disabled={posting}
+                />
+                <button type="submit" className="btn btn-primary btn-lg" disabled={posting || !commentText.trim()}>
+                  {posting ? "..." : "Post"}
+                </button>
+              </form>
+            ) : wallet ? (
+              <div style={{ marginBottom: 32, padding: "20px", background: "var(--surface)", border: "1px solid #3b82f640", borderRadius: 12 }}>
+                <h4 style={{ fontSize: "0.95rem", fontWeight: 600, marginBottom: 8, color: "var(--text)" }}>Create a Profile to Comment</h4>
+                <p style={{ fontSize: "0.85rem", color: "var(--muted)", marginBottom: 16 }}>You need a username linked to your wallet before you can join the discussion.</p>
+                <form onSubmit={handleCreateProfile} style={{ display: "flex", gap: 12 }}>
+                  <input type="text" value={createUsername} onChange={(e) => setCreateUsername(e.target.value)} placeholder="Choose a username..." disabled={creatingProfile} style={{ flex: 1, background: "rgba(0,0,0,0.2)", border: "1px solid var(--border)", padding: "10px 16px", borderRadius: 8, fontSize: "0.9rem", color: "var(--text)", outline: "none" }} />
+                  <button type="submit" disabled={creatingProfile || !createUsername.trim()} className="btn btn-primary" style={{ padding: "0 20px", borderRadius: 8, fontSize: "0.9rem" }}>
+                    {creatingProfile ? "Creating..." : "Create"}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginBottom: 32 }}>Connect your wallet to leave a comment.</p>
+            )}
+
+            {commentsLoading ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {[1, 2].map((i) => (<div key={i} className="skeleton" style={{ height: 80, borderRadius: 16 }} />))}
+              </div>
+            ) : comments.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "40px 0", color: "var(--muted)" }}>
+                <MessageSquare size={32} style={{ marginBottom: 12, opacity: 0.5 }} />
+                <p>No comments yet. Be the first!</p>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                {comments.map((c) => (
+                  <div key={c.comment.id} style={{ display: "flex", gap: 16 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--surface-hover)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
+                      {c.author.profileImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.author.profileImage} alt={c.author.username} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, hsl(${c.author.id.charCodeAt(0) % 360},70%,40%), hsl(${(c.author.id.charCodeAt(0) + 80) % 360},80%,60%))`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <Music size={18} strokeWidth={1.5} />
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>@{c.author.username}</span>
+                        <TapestryBadge username={c.author.username} size="sm" showLabel={false} />
+                        <span style={{ fontSize: "0.8rem", color: "var(--muted)" }}>{new Date(c.comment.createdAt).toLocaleDateString()}</span>
+                        {myProfile?.id === c.author.id && (
+                          <button onClick={() => handleDeleteComment(c.comment.id)} style={{ marginLeft: "auto", background: "none", border: "none", color: "#f87171", cursor: "pointer", padding: 4, opacity: 0.8 }} title="Delete comment">
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                      <p style={{ fontSize: "0.95rem", lineHeight: 1.5, color: "var(--text)" }}>{c.comment.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* ── Transaction History ── */}
           {song.purchases && song.purchases.length > 0 && (
