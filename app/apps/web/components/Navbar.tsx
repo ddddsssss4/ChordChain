@@ -44,8 +44,8 @@ export function Navbar() {
                 backdropFilter: "blur(16px)",
                 WebkitBackdropFilter: "blur(16px)",
                 background: scrolled
-                    ? "rgba(15, 10, 30, 0.85)"
-                    : "rgba(15, 10, 30, 0.6)",
+                    ? "rgba(209, 189, 255, 0.85)"
+                    : "rgba(204, 204, 204, 0.6)",
                 borderBottom: scrolled
                     ? "1px solid rgba(255,255,255,0.12)"
                     : "1px solid rgba(255,255,255,0.06)",
@@ -53,36 +53,46 @@ export function Navbar() {
         >
             {/* Logo — inline SVG, always transparent */}
             <Link href="/" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
-                <svg width="180" height="44" viewBox="0 0 180 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg width="200" height="52" viewBox="0 0 200 52" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <defs>
+
                         <linearGradient id="cc-grad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#facc15" />
-                            <stop offset="50%" stopColor="#f97316" />
-                            <stop offset="100%" stopColor="#ec4899" />
+                            <stop offset="0%" stopColor="#4f46e5" />
+                            <stop offset="50%" stopColor="#7c3aed" />
+                            <stop offset="100%" stopColor="#db2777" />
+                        </linearGradient>
+
+
+                        <linearGradient id="cc-inner" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#1e1b4b" stopOpacity="0.6" />
+                            <stop offset="100%" stopColor="#0f172a" stopOpacity="0.6" />
                         </linearGradient>
                     </defs>
-                    {/* Hexagon shape */}
+
+
                     <polygon
-                        points="28,6 38,11 38,23 28,28 18,23 18,11"
+                        points="30,8 42,14 42,28 30,34 18,28 18,14"
                         fill="url(#cc-grad)"
-                        opacity="0.95"
                     />
-                    {/* Circle overlapping bottom-left */}
-                    <circle cx="14" cy="30" r="8" fill="url(#cc-grad)" />
-                    {/* Inner cutout on hexagon to make link/chain feel */}
+
+
+                    <circle cx="15" cy="36" r="8" fill="url(#cc-grad)" />
+
+
                     <polygon
-                        points="28,12 35,16 35,22 28,26 21,22 21,16"
-                        fill="rgba(15,10,30,0.55)"
+                        points="30,15 38,19 38,25 30,29 22,25 22,19"
+                        fill="url(#cc-inner)"
                     />
-                    {/* Text: ChordChain */}
+
+
                     <text
-                        x="52"
-                        y="30"
-                        fontFamily="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-                        fontWeight="800"
-                        fontSize="22"
+                        x="60"
+                        y="34"
+                        fontFamily="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+                        fontWeight="700"
+                        fontSize="24"
                         fill="url(#cc-grad)"
-                        letterSpacing="-0.5"
+                        letterSpacing="-0.4"
                     >
                         ChordChain
                     </text>
@@ -90,7 +100,7 @@ export function Navbar() {
             </Link>
 
             {/* Links */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="text-green" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <NavLink href="/discover">Discover</NavLink>
                 {authenticated && wallet && (
                     <NavLink href={`/profile/${wallet}`}>My Profile</NavLink>
@@ -110,10 +120,10 @@ export function Navbar() {
                 ) : authenticated ? (
                     <>
                         {wallet && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', padding: '4px 12px', borderRadius: 100, border: '1px solid var(--border)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface)', padding: '4px 12px', borderRadius: 'var(--radius-full)', border: '1px solid var(--border)' }}>
                                 <span
                                     style={{
-                                        fontSize: "0.78rem",
+                                        fontSize: "var(--text-xs)",
                                         color: "var(--text)",
                                         fontFamily: "monospace",
                                         fontWeight: 600
@@ -122,19 +132,19 @@ export function Navbar() {
                                     {wallet.slice(0, 4)}…{wallet.slice(-4)}
                                 </span>
                                 <button
-                                    className="btn btn-ghost"
+                                    className="btn btn-ghost btn-icon-sm"
                                     title="Fund Wallet"
                                     onClick={() => fundWallet({ address: wallet })}
-                                    style={{ padding: '4px 6px', opacity: 0.8 }}
+                                    style={{ opacity: 0.8 }}
                                 >
                                     <Wallet size={14} />
                                 </button>
                                 {user?.linkedAccounts.find(a => a.type === 'wallet' && a.address === wallet && a.walletClientType === 'privy') && (
                                     <button
-                                        className="btn btn-ghost"
+                                        className="btn btn-ghost btn-icon-sm"
                                         title="Export Private Key"
                                         onClick={() => exportWallet({ address: wallet })}
-                                        style={{ padding: '4px 6px', opacity: 0.8 }}
+                                        style={{ opacity: 0.8 }}
                                     >
                                         <Key size={14} />
                                     </button>
@@ -142,9 +152,8 @@ export function Navbar() {
                             </div>
                         )}
                         <button
-                            className="btn btn-ghost"
+                            className="btn btn-ghost btn-sm"
                             onClick={logout}
-                            style={{ fontSize: "0.82rem", padding: "8px 16px" }}
                         >
                             Sign out
                         </button>
@@ -172,10 +181,10 @@ function NavLink({
             style={{
                 color: "var(--muted)",
                 textDecoration: "none",
-                fontSize: "0.9rem",
+                fontSize: "var(--text-sm)",
                 fontWeight: 500,
                 padding: "8px 14px",
-                borderRadius: 100,
+                borderRadius: "var(--radius-full)",
                 transition: "color 0.15s, background 0.15s",
             }}
             onMouseEnter={(e) => {
