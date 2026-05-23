@@ -206,15 +206,7 @@ ChordChain removes that intermediary:
 
 ---
 
-## Roadmap
 
-
-- [ ] NFT minting for finalized songs (Metaplex)
-- [ ] IPFS integration for audio/stem storage
-- [ ] Streaming royalty distribution (per-listen micropayments)
-- [ ] Mobile wallet support
-
----
 
 ## Built with ❤️ on Solana
 
